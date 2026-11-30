@@ -1,0 +1,4 @@
+openai-agents>=0.26,<1
+httpx>=0.28,<1
+python-dotenv>=1.0,<2
+typing-extensions>=4.12,<5
