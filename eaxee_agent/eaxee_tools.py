@@ -15,6 +15,15 @@ AttributeFilter = TypedDict(
 )
 
 
+def error_message(response: httpx.Response) -> str:
+    """The "error" text of an EAXEE error response, or a short fallback."""
+    try:
+        message = response.json().get("error")
+    except (ValueError, AttributeError):
+        message = None
+    return str(message) if message else "no details"
+
+
 async def request_records(
     endpoint: str, *, body: dict[str, Any] | None = None, **filters: QueryValue
 ) -> dict[str, Any] | list[Any]:
@@ -53,7 +62,8 @@ async def request_records(
     except httpx.InvalidURL:
         return {"error": "EAXEE_API_BASE_URL is invalid."}
     except httpx.HTTPStatusError as error:
-        return {"error": f"EAXEE {endpoint} returned HTTP {error.response.status_code}."}
+        # EAXEE explains a rejected request, e.g. which concept ids or labels are valid. Pass that on.
+        return {"error": f"EAXEE {endpoint} returned HTTP {error.response.status_code}: {error_message(error.response)}"}
     except httpx.TimeoutException:
         return {"error": f"EAXEE {endpoint} timed out."}
     except httpx.RequestError:
@@ -115,7 +125,7 @@ async def list_objects(
 ) -> dict[str, Any]:
     """Find concrete EAXEE objects by ID, name, concept, kind, or architecture.
 
-    Results default to elements unless ids, concept_id, or kind=Relationship is supplied.
+    Without kind or concept_id, both elements and relationships are listed.
     Relationship records include from and to references.
 
     Args:

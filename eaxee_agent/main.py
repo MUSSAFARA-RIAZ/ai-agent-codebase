@@ -66,18 +66,27 @@ Users may refer to these ideas with their own enterprise architecture terminolog
 """
 
 
-async def main() -> None:
+MAX_TURNS = 16
+RUN_CONFIG = RunConfig(tracing_disabled=False, trace_include_sensitive_data=False)
+
+
+def build_agent() -> Agent:
+    """Loads eaxee_agent/.env and returns the specialist. Shared by the chat and the test run."""
     load_dotenv(Path(__file__).with_name(".env"))
     if not all(getenv(name, "").strip() for name in ("EAXEE_API_BASE_URL", "OPENAI_API_KEY")):
         raise SystemExit("Set EAXEE_API_BASE_URL and OPENAI_API_KEY in eaxee_agent/.env.")
 
-    specialist = Agent(
+    return Agent(
         name="EAXEE Architecture Specialist",
         instructions=f"{INSTRUCTIONS}\n# Runtime Context\n\nLocal date: {date.today()}.",
         model=getenv("OPENAI_MODEL", "").strip() or "gpt-5-mini",
         model_settings=ModelSettings(parallel_tool_calls=False),
         tools=[list_concepts, list_objects, list_architectures, query_objects],
     )
+
+
+async def main() -> None:
+    specialist = build_agent()
     print("Ask a question about your architecture. Press Enter on an empty line to quit.")
     history = []
     while True:
@@ -88,8 +97,8 @@ async def main() -> None:
         result = Runner.run_streamed(
             specialist,
             history + [{"role": "user", "content": question}],
-            max_turns=16,
-            run_config=RunConfig(tracing_disabled=False, trace_include_sensitive_data=False),
+            max_turns=MAX_TURNS,
+            run_config=RUN_CONFIG,
         )
         async for event in result.stream_events():
             if event.type != "run_item_stream_event":
