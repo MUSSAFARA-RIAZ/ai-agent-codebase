@@ -21,7 +21,7 @@ From `eaxee_agent`, run the demo.
 .\.venv\Scripts\python.exe main.py
 ```
 
-Edit `DEMO_QUESTION` in `main.py` to set the question for the run. The agent calls tools one at a time. The terminal prints each tool call with its arguments, followed by the final answer. SDK tracing is enabled with sensitive trace data excluded.
+Type your question at the `You:` prompt. The agent remembers the conversation, so you can answer its questions or ask follow-ups. Press Enter on an empty line to quit. The agent calls tools one at a time. The terminal prints each tool call with its arguments, followed by the answer. SDK tracing is enabled with sensitive trace data excluded.
 
 ## Tools
 
