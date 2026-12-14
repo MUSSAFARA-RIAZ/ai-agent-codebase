@@ -23,26 +23,64 @@ from main import MAX_TURNS, RUN_CONFIG, build_agent
 # Expected answers for the TOGAF hotel in architecture1 (see docs/test-questions.md).
 # Every entry in "expect" must appear in the answer; a list means any one of its spellings.
 TESTS = [
+    # Dependency chains
     {"question": "If Guest Database Cluster goes down, which business services are affected?",
-     "expect": ["Online Booking", "Express Check-in"]},
+     "expect": ["Online Booking", "Express Check-in", "Room Readiness"]},
     {"question": "Which teams are affected if Hotel PMS stops working?",
      "expect": ["IT Operations", "Front Office", "Guest Services", "Finance"]},
     {"question": "What has to happen before Settle bill?",
-     "expect": ["Check in guest", "Make reservation", "Verify identity"]},
+     "expect": ["Check out guest", "Deliver stay services", "Check in guest", "Verify identity", "Prepare room",
+                "Send pre-arrival message", "Make reservation", "Search rooms"]},
     {"question": "What will be affected when Legacy Web Runtime goes out of support?",
      "expect": ["Legacy Guest Portal", "Express Check-in"]},
     {"question": "Why are we launching express check-in?",
      "expect": ["under 2 minutes", "mobile check-in"]},
+    # Attribute questions
     {"question": "Which applications are over budget?",
-     "expect": ["Booking Engine", "Identity Verification", "Legacy Guest Portal"]},
+     "expect": ["Booking Engine", "Identity Verification", "Legacy Guest Portal", "Housekeeping App",
+                "Revenue Management System", "SMS Gateway"]},
     {"question": "Which applications have low or very low availability?",
-     "expect": ["Legacy Guest Portal"]},
+     "expect": ["Legacy Guest Portal", "Spa Booking"]},
     {"question": "What needs attention?",
-     "expect": ["Express Check-in", "Legacy Guest Portal", "Legacy Web Runtime", "Payment Card Token"]},
+     "expect": ["Express Check-in", "Legacy Guest Portal", "Legacy Web Runtime", "Payment Card Token", "Spa Booking",
+                "Legacy portal decommission"]},
     {"question": "Which applications go out of production before 2028?",
      "expect": ["Legacy Guest Portal", ["2027-06-30", "30 June 2027", "June 30, 2027", "30 Jun 2027"]]},
     {"question": "What is the total allocated budget for our business services?",
-     "expect": [["850,000", "850000", "850 000"]]},
+     "expect": [["1,160,000", "1160000", "1 160 000", "1.16 million"]]},
+    # Long chains (5 to 6 hops) and hubs
+    {"question": "If the Riyadh Data Center goes offline, which business services are affected?",
+     "expect": ["Online Booking", "Express Check-in", "Room Readiness"]},
+    {"question": "If the cloud region goes down, which business services are affected?",
+     "expect": ["Online Booking", "Express Check-in", "Payment Service", "Loyalty Rewards", "Dining Service",
+                "Guest Communications"]},
+    {"question": "Where is guest profile data physically stored?",
+     "expect": ["RUH-DB-01", "JED-DB-02", "Riyadh Data Center", "Jeddah DR Site"]},
+    {"question": "Which applications use guest profile data?",
+     "expect": ["Hotel PMS", "Identity Verification", "Legacy Guest Portal", "Loyalty Platform", "CRM",
+                "Marketing Automation", "Guest Mobile App", "Data Warehouse", "Spa Booking", "Digital Key Service",
+                "Wi-Fi Portal", "Email Service", "SMS Gateway", "Point of Sale"]},
+    {"question": "What are the steps of the guest journey, in order, from searching for a room to the end?",
+     "expect": ["Search rooms", "Make reservation", "Send pre-arrival message", "Verify identity", "Check in guest",
+                "Deliver stay services", "Check out guest", "Settle bill", "Send post-stay survey"]},
+    {"question": "How do we measure progress on the check-in goal?",
+     "expect": ["Average check-in time"]},
+    {"question": "Which teams depend on the Identity Provider?",
+     "expect": ["Guest Services", "Finance", "Revenue Management Office", "Food and Beverage", "IT Operations"]},
+    # Metamodel: forms, limits, appearance
+    {"question": "On which page of the Logical Application Component form can I find Production End Date?",
+     "expect": ["Characteristics", "Lifecycle"]},
+    {"question": "Which page of the Process form shows the roles it involves?",
+     "expect": ["Organization"]},
+    {"question": "How many data entities can one process operate on?",
+     "expect": [["no limit", "unlimited", "any number", "no maximum", "no upper limit", "as many"]]},
+    {"question": "What colour and icon does Logical Application Component use?",
+     "expect": ["#87cefa", "application-component"]},
+    # Overview
+    {"question": "What is the data in this repository about?",
+     "expect": ["hotel"]},
+    {"question": "Do the objects together make up any use case? If yes, briefly explain it.",
+     "expect": ["hotel", ["check-in", "check in"]]},
 ]
 
 CONCURRENT_RUNS = 5
@@ -78,11 +116,13 @@ def summarize_path(items: list, answer: str) -> dict:
     # Names for every id seen, so steps read as names.
     names = {}
     for _, _, output in calls:
-        for record in output.get("items", []):
+        for record in output.get("items", []) + output.get("start", []):
             names[record.get("id")] = record.get("name")
             for link in record.get("connections") or []:
                 if link.get("object"):
                     names[link["object"].get("id")] = link["object"].get("name")
+            for path in record.get("paths") or []:  # traverse results
+                names.update({hop.get("id"): hop.get("name") for hop in path})
 
     steps, offered = [], []  # offered: (step number, label, object id) for every object link returned
     for number, (tool, arguments, output) in enumerate(calls):
@@ -97,6 +137,10 @@ def summarize_path(items: list, answer: str) -> dict:
     visited |= {arguments["name"] for tool, arguments, _ in calls if tool == "list_objects" and arguments.get("name")}
     text = normalize(answer)
     reached, skipped = [], {}
+    for tool, _, output in calls:  # a traverse ends where it ends: its results named in the answer
+        if tool == "traverse_objects":
+            reached += [r.get("name") for r in output.get("items", [])
+                        if normalize(str(r.get("name"))) in text and r.get("name") not in reached]
     for number, label, object_id in offered:
         name = names.get(object_id, object_id)
         if object_id in asked_later(number) or name in visited:
@@ -126,6 +170,11 @@ def step_label(tool: str, arguments: dict, output: dict, names: dict) -> str:
     if tool == "query_objects":
         conditions = "; ".join(f"{f.get('attribute')} {f.get('operator')} {f.get('value')}" for f in arguments.get("filters", []))
         return f"filter {names.get(arguments.get('concept_id'), arguments.get('concept_id'))} where {conditions}"
+    if tool == "traverse_objects":
+        start = ", ".join(names.get(i, i) for i in arguments.get("start_ids") or [])
+        hops = " > ".join(f"{step.get('concept')}{' (repeat)' if step.get('repeat') else ''}"
+                          for step in output.get("steps", []))
+        return f"traverse {start} > {hops} ({output.get('total', 0)} found)"
     if tool == "list_concepts":
         return "metamodel lookup: " + (arguments.get("name") or ", ".join(arguments.get("ids") or []) or "all")
     return tool.replace("_", " ")
@@ -181,7 +230,7 @@ async def main() -> None:
     parser.add_argument("--repeat", type=int, default=1, metavar="N", help="runs per question")
     args = parser.parse_args()
 
-    agent = build_agent()
+    agent = await build_agent()
     chosen = [(n, t) for n, t in enumerate(TESTS, 1) if not args.only or n in args.only]
     limit = asyncio.Semaphore(CONCURRENT_RUNS)
     results = await asyncio.gather(*(run_one(agent, n, t, limit) for n, t in chosen for _ in range(args.repeat)))

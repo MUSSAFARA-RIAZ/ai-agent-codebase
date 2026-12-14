@@ -13,6 +13,10 @@ AttributeFilter = TypedDict(
     "AttributeFilter",
     {"attribute": str, "operator": AttributeOperator, "value": AttributeValue | list[AttributeValue] | None},
 )
+TraverseStep = TypedDict(
+    "TraverseStep",
+    {"concept_id": str, "labels": list[str] | None, "repeat": bool},
+)
 
 
 def error_message(response: httpx.Response) -> str:
@@ -90,6 +94,48 @@ async def request_records(
 
     return payload
 
+STANDARD_ATTRIBUTES = {"Name", "Short Name", "ID", "Description", "Type", "Action Required?", "Action Note",
+                       "Inbound", "Outbound", "From", "To"}
+# Form-only attributes the map leaves out: diagrams, files, colours, and change-history tables.
+MAP_SKIPPED_FORMATS = {"bpmn", "file", "object", "color"}
+
+
+async def metamodel_map() -> str:
+    """The deployed metamodel as compact text for the agent's instructions: each element concept with
+    its id, layer, its own attributes, and every connection label it can follow, with its limit when it
+    has one. Pages, defaults, and appearance stay in list_concepts. Read at chat start."""
+    concepts = await request_records("concepts", includeAttributes=True, includeConnections=True)
+    if "error" in concepts:
+        raise SystemExit(f"Could not read the metamodel: {concepts['error']}")
+    lines = []
+    for concept in concepts["items"]:
+        if concept.get("kind") != "Element":
+            continue
+        lines.append(f"{concept['name']} ({concept['id']}, {concept.get('layer')})")
+        own = [f"{a['name']}: {a['format']}" + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
+               for a in concept.get("attributes", [])
+               if a["name"] not in STANDARD_ATTRIBUTES and not a.get("table")
+               and (a.get("format") or "").lower() not in MAP_SKIPPED_FORMATS]
+        if own:
+            lines.append("  attributes: " + "; ".join(own))
+        for link in concept.get("connections", []):
+            limit = connection_limit(link)
+            lines.append(f"  - {link['label']} -> {link['otherConcept']} ({link['otherConceptId']})"
+                         + (f" (max {limit})" if limit else ""))
+    relationships = [f"{c['name']} ({c['id']}): {c.get('meaning')} / {c.get('reverseMeaning')}"
+                     for c in concepts["items"] if c.get("kind") == "Relationship"]
+    lines += ["", "Relationship concepts: " + "; ".join(relationships)]
+    return "\n".join(lines)
+
+
+def connection_limit(link: dict[str, Any]) -> str | None:
+    """How many objects one object can link to through this connection, or None when unlimited."""
+    if link.get("multiplicity") == "Single":
+        return "1"
+    maximum = link.get("maximum")
+    return maximum if maximum and maximum.lower() not in ("unlimited", "n/a") else None
+
+
 @function_tool
 async def list_concepts(
     ids: list[str] | None = None,
@@ -98,14 +144,16 @@ async def list_concepts(
     include_attributes: bool = False,
     include_connections: bool = False,
 ) -> dict[str, Any]:
-    """Find EAXEE metamodel types, their meanings, valid connections, or attribute definitions.
+    """Find EAXEE metamodel types and their details: description, appearance, attributes, and connections.
 
     Args:
         ids: Exact concept IDs. Any listed ID may match.
         name: Case-insensitive partial concept name.
         kind: Element or Relationship.
-        include_attributes: Return attribute definitions, formats, and allowed values.
-        include_connections: Return allowed connections, including usedBetween for relationship types.
+        include_attributes: Return every attribute on the concept's form: format, allowed values, default,
+            and where it sits (page number and title, page group, section, and whether it is in a table).
+        include_connections: Return allowed connections with how many objects each allows (multiplicity,
+            maximum) and the page and section they sit on, plus usedBetween for relationship types.
     """
     return await request_records(
         "concepts", ids=ids, name=name, kind=kind,
@@ -147,13 +195,16 @@ async def list_objects(
 @function_tool
 async def list_architectures(
     name: str | None = None,
+    include_contents: bool = False,
 ) -> dict[str, Any]:
     """Find architecture names and IDs to answer architecture questions or scope an object query.
 
     Args:
         name: Case-insensitive partial architecture name.
+        include_contents: Return what each architecture holds: per concept, how many objects and a few
+            example names, plus how many links. Use it for an overview of what the data is about.
     """
-    return await request_records("architectures", name=name)
+    return await request_records("architectures", name=name, includeContents=include_contents)
 
 
 @function_tool
@@ -193,3 +244,44 @@ async def query_objects(
     if attributes is not None:
         body["attributes"] = attributes
     return await request_records("objects/query", body=body)
+
+
+@function_tool
+async def traverse_objects(
+    start_ids: list[str],
+    steps: list[TraverseStep],
+    limit: int | None = None,
+) -> dict[str, Any] | list[Any]:
+    """Follow a planned path of connections from some objects in one call, on the EAXEE server.
+
+    Each step moves to one concept through the given connection labels, read from the previous
+    step's side, as list_concepts include_connections shows them. Returns the objects reached at the
+    last step nearest first, each with `hops` (links from the start) and the paths that lead to it, so a
+    chain comes back in order. `byHops` lists the names at each distance; two names at the same
+    distance are where a chain splits. A wrong concept or label is rejected with the
+    valid ones listed.
+
+    Args:
+        start_ids: Exact IDs of the objects to start from, all in one architecture.
+        steps: Up to 6 steps in order. Each has concept_id, labels (the connection labels to follow;
+            null follows every connection to that concept), and repeat. Repeat true keeps following
+            the same labels until nothing new turns up. Set it to true on every step that goes from a
+            concept to the same concept, such as Process to Process, so the whole chain is returned;
+            false returns only the direct neighbours. A repeat step needs labels that connect
+            the concept to itself.
+        limit: Maximum objects to return. Omit for the EAXEE default.
+    """
+    if not start_ids or not steps:
+        return {"error": "Provide at least one start ID and one step."}
+    body: dict[str, Any] = {
+        "start": start_ids,
+        "steps": [
+            {key: value for key, value in
+             {"conceptId": step["concept_id"], "labels": step["labels"], "repeat": step["repeat"]}.items()
+             if value is not None}
+            for step in steps
+        ],
+    }
+    if limit is not None:
+        body["limit"] = limit
+    return await request_records("objects/traverse", body=body)

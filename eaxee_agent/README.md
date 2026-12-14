@@ -13,7 +13,7 @@ py -3 -m venv .venv
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Set `OPENAI_API_KEY` and `EAXEE_API_BASE_URL` in `eaxee_agent/.env`. Use the EAXEE host with any deployment prefix before `/rest/ai`. If your EAXEE instance requires bearer authentication, also set `EAXEE_API_TOKEN`. `OPENAI_MODEL` defaults to `gpt-5-mini`.
+Set `OPENAI_API_KEY` and `EAXEE_API_BASE_URL` in `eaxee_agent/.env`. Use the EAXEE host with any deployment prefix before `/rest/ai`. If your EAXEE instance requires bearer authentication, also set `EAXEE_API_TOKEN`. `OPENAI_MODEL` defaults to `gpt-5.4-mini-2026-03-17`.
 
 From `eaxee_agent`, run the demo.
 
