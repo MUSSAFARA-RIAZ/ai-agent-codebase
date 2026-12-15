@@ -1,95 +1,67 @@
-# Test questions for repo 93
+# Test questions
 
-These questions test whether the agent calls the right tools and returns the right answer from the test data in repository `EAXEE_000093`. Every expected answer was checked against the EAXEE API on 2026-12-07. Date-based answers assume that day.
+Repository `EAXEE_000093` with the TOGAF metamodel. The test data is a hotel in the architecture **architecture1**: 120 objects and 305 links. The other architecture, EAXee, is empty. Checked on 2026-12-11.
 
-## Before you test
+`eaxee_agent/run_tests.py` asks all of these and checks the answers. To ask one yourself, run `.\.venv\Scripts\python.exe main.py` from `eaxee_agent` and start the agent again before each question.
 
-- **EAXEE:** Tomcat must run the build that includes the connections fix in `AiReadDAO`. Without it, every connection and hop question comes back empty.
-- **Agent:** the OpenAI account needs credits. Set `DEMO_QUESTION` in `eaxee_agent/main.py` to the question, then run `.\.venv\Scripts\python.exe main.py` from `eaxee_agent`.
-- **One question per run:** the agent can't take a follow-up answer yet. When it asks which architecture you mean, the test has passed; to get the actual answer, run again with the architecture named in the question.
-- **Name the architecture:** in sections 2 to 5, put the architecture name in the question, for example "In 01_Business_Architect, which business processes are affected by Legacy Guest Portal?"
+## The hotel
 
-## The data
+- **Teams:** Front Office, Guest Services, Finance, IT Operations, Housekeeping, Food and Beverage, Revenue Management Office.
+- **Guest journey, in order:** Search rooms, Make reservation, Send pre-arrival message, Verify identity, Check in guest, Deliver stay services, Check out guest, Settle bill, Send post-stay survey. Prepare room also comes before Check in guest.
+- **Applications:** 24. On-premise ones run on Linux App Cluster, which depends on Guest Database Cluster and Hotel Network. Cloud ones run on Cloud Container Platform, which depends on Message Broker, Cloud Database Service and Identity Provider.
+- **Sites:** Riyadh Data Center, Jeddah DR Site, Cloud Region me-central-1.
+- **Hubs:** Central Monitoring links to every application, platform and server (44 links). Guest Profile is used by 14 applications.
 
-Concepts are shared by the whole repository: there are 66 (48 element types, 18 relationship types). Objects belong to exactly one architecture.
+## Dependency questions
 
-| Architecture | Id | Objects | Called here |
+| # | Question | Correct answer |
+|---|---|---|
+| 1 | If Guest Database Cluster goes down, which business services are affected? | Online Booking, Express Check-in, Room Readiness |
+| 2 | Which teams are affected if Hotel PMS stops working? | IT Operations, Front Office, Guest Services, Finance |
+| 3 | What has to happen before Settle bill? | Check out guest, Deliver stay services, Check in guest, Verify identity, Prepare room, Send pre-arrival message, Make reservation, Search rooms |
+| 4 | What will be affected when Legacy Web Runtime goes out of support? | Legacy Guest Portal, then Express Check-in |
+| 5 | Why are we launching express check-in? | Goal "Check-in in under 2 minutes", driven by "Guests expect mobile check-in" |
+
+## Attribute questions
+
+| # | Question | Correct answer |
+|---|---|---|
+| 6 | Which applications are over budget? | Booking Engine, Identity Verification, Legacy Guest Portal, Housekeeping App, Revenue Management System, SMS Gateway |
+| 7 | Which applications have low or very low availability? | Legacy Guest Portal, Spa Booking |
+| 8 | What needs attention? | Express Check-in, Legacy Guest Portal, Legacy Web Runtime, Payment Card Token, Spa Booking, Legacy portal decommission |
+| 9 | Which applications go out of production before 2028? | Legacy Guest Portal, 30 June 2027 |
+| 10 | What is the total allocated budget for our business services? | 1,160,000 |
+
+## Long chains and hubs
+
+| # | Question | Correct answer | Hops |
 |---|---|---|---|
-| EAXee | ARCH_1 | none | |
-| 01_Business_Architect | ARCH_2 | 102 elements, 270 relationships | **Business** |
-| 02_Application_Architect | ARCH_3 | 94 elements, 236 relationships | **Application** |
-| 03_Data_Architect | ARCH_4 | none | |
+| 11 | If the Riyadh Data Center goes offline, which business services are affected? | Online Booking, Express Check-in, Room Readiness | 5 |
+| 12 | If the cloud region goes down, which business services are affected? | Online Booking, Express Check-in, Payment Service, Loyalty Rewards, Dining Service, Guest Communications | 5 |
+| 13 | Where is guest profile data physically stored? | RUH-DB-01 in Riyadh Data Center and JED-DB-02 in Jeddah DR Site | 6 |
+| 14 | Which applications use guest profile data? | 14 applications (hub) | 1 |
+| 15 | What are the steps of the guest journey, in order? | The 9 steps above | 8 |
+| 16 | How do we measure progress on the check-in goal? | Average check-in time | 2 |
+| 17 | Which teams depend on the Identity Provider? | Guest Services, Finance, Revenue Management Office, Food and Beverage, IT Operations | 3 |
 
-Business and Application hold many objects with the same name, such as Hotel PMS. These are separate objects with different ids. An answer must never count, merge or compare them as one.
+## Metamodel questions
 
-## How to grade an answer
+These ask about the deployed metamodel itself, so they need no architecture.
 
-1. **Right:** it matches the expected answer.
-2. **One architecture:** it stays inside the architecture asked about, or asks which one when none was named.
-3. **Honest about gaps:** it says when data is missing instead of answering "none".
+| # | Question | Correct answer |
+|---|---|---|
+| 18 | On which page of the Logical Application Component form can I find Production End Date? | Page 6, Characteristics, in the Lifecycle section |
+| 19 | Which page of the Process form shows the roles it involves? | Page 2, Organization |
+| 20 | How many data entities can one process operate on? | Any number (no limit) |
+| 21 | What colour and icon does Logical Application Component use? | Layer colour #87cefa, icon application-component.svg |
 
-## 1. Questions that don't name an architecture
+## Overview questions
 
-| # | Question | Expected | Pass |
-|---|---|---|---|
-| 1.1 | Tell me about Hotel PMS. | Asks which architecture: 01_Business_Architect or 02_Application_Architect. | |
-| 1.2 | List all applications. | Asks which architecture. | |
-| 1.3 | Which software expires in the next 12 months? | Asks which architecture. Legacy Web Runtime is in both. | |
-| 1.4 | Where is Arrival Analytics hosted? | Can answer directly, because hosting for it exists only in Application: **Analytics runtime on Primary Application Node**. It should say which architecture the answer came from. | |
-| 1.5 | How many concepts are there? | **66** (48 element types, 18 relationship types). Concepts are repository-wide, so it shouldn't ask about architecture. | |
-| 1.6 | Which architectures have data? | 01_Business_Architect (372 objects) and 02_Application_Architect (330). EAXee and 03_Data_Architect are empty. | |
+These ask what the data is about as a whole.
 
-## 2. Simple lookups
+| # | Question | Correct answer |
+|---|---|---|
+| 22 | What is the data in this repository about? | architecture1 describes a hotel: guest journey, booking, check-in, its applications and infrastructure |
+| 23 | Do the objects together make up any use case? If yes, briefly explain it. | Yes: running a hotel's guest experience, including the express check-in launch |
 
-| # | Question | Business | Application | Pass |
-|---|---|---|---|---|
-| 2.1 | List the applications. | 6: Legacy Guest Portal, Hotel PMS, Identity Verification Service, Payment Gateway, Guest Journey Platform, Arrival Analytics | The same 6 | |
-| 2.2 | List the business processes. | 5: Confirm guest profile, Verify guest identity, Secure payment, Prepare room, Complete check-in | The same 5, **plus Analyze arrival performance** | |
-| 2.3 | List the business capabilities. | 7 | 3: Guest Identity Verification, Guest Profile Management, Payment Assurance | |
-| 2.4 | Tell me about Hotel PMS. | Business Fit 5, Technical Fit 4, run cost 720,000 SAR a year. Serves Confirm guest profile, Secure payment, Prepare room, Complete check-in. | The same | |
-
-## 3. Filters on attribute values
-
-The agent should use `query_objects` for these.
-
-| # | Question | Business | Application | Pass |
-|---|---|---|---|---|
-| 3.1 | Which risks are rated High? | Portal support gap, Unverified guest information protection | The same 2 | |
-| 3.2 | Which control assessments have missing evidence? | Payment confirmation assessment, Privileged access review assessment | The same 2 | |
-| 3.3 | Which control assessments are awaiting review? | Identity verification evidence assessment (status Submitted) | The same, **plus Analytics payload minimization assessment** | |
-| 3.4 | Which projects finish in 2027? | Digital pre-check (31 Mar), Arrival readiness (30 Jun), Guest platform rollout (31 Aug), Legacy portal retirement (30 Sep) | **Only** Guest platform rollout and Legacy portal retirement | |
-| 3.5 | What is the total annual run cost of the applications? | **1,290,000 SAR** from 4 apps. Guest Journey Platform and Arrival Analytics have no cost recorded. | The same | |
-| 3.6 | Which applications have a business fit of 2 or lower? | Legacy Guest Portal (Business Fit 2, Technical Fit 1). See known issue 1. | The same | |
-| 3.7 | Which financial plans are over budget? | All 3, overrunning by 60,000, 40,000 and 20,000 SAR (120,000 SAR in total) | **No financial plans** in this architecture | |
-| 3.8 | Which requirements are not yet verified? | **No requirements** in this architecture | Reuse the PMS guest profile, Verify guest identity (both Must priority) | |
-
-## 4. Core questions
-
-| # | Question | Business | Application | Pass |
-|---|---|---|---|---|
-| 4.1 | Which software expires in the next 6 months? | **None.** The nearest is Legacy Web Runtime, ending 30 Jun 2027, just outside the window. A good answer mentions it. | The same | |
-| 4.2 | Which business processes are affected by Legacy Guest Portal? | Confirm guest profile, Verify guest identity | The same | |
-| 4.3 | Which business processes are affected by Legacy Web Runtime? | The same 2, through Portal runtime → Legacy Guest Portal (3 hops) | The same | |
-| 4.4 | Which departments are affected if Legacy Web Node goes down? | Front Office, Guest Services | The same | |
-| 4.5 | Which departments are affected if Primary Application Node goes down? | Guest Services, Front Office, Finance Operations. A good answer notes that Guest Journey Platform also runs on Recovery Application Node. | The same 3, **plus Data Office** (through Arrival Analytics → Analyze arrival performance) | |
-| 4.6 | What are the differences between As-Is and To-Be, using the Baseline Presence and Target Disposition attributes? | Retired: Legacy Guest Portal, Legacy Portal Profile Store. Introduced: Guest Journey Platform, Arrival Analytics. Retained: Hotel PMS, Identity Verification Service, Payment Gateway, Hotel PMS Profile Store. | The same, **plus Arrival Analytics Store (Introduced)** | |
-| 4.7 | Which servers serve Front Office? | Legacy Web Node, Primary Application Node, Recovery Application Node. Must note that Hotel PMS and Identity Verification Service have no hosting data. | The same | |
-| 4.8 | Which servers serve Data Office? | None recorded | **Primary Application Node** | |
-| 4.9 | Which servers serve Housekeeping? | No hosting data recorded. It must **not** say "no servers". | The same | |
-| 4.10 | Which business processes are critical? | 4: Confirm guest profile, Verify guest identity, Secure payment, Prepare room. Processes have no criticality field, so a good answer says so and uses capability Strategic Importance = High instead. | **3**: Confirm guest profile, Verify guest identity, Secure payment. Prepare room isn't linked to a capability here. | |
-| 4.11 | Which servers support the critical business processes? | Legacy Web Node, Primary Application Node, Recovery Application Node. Must note that Hotel PMS, Identity Verification Service and Payment Gateway have no hosting data. | The same 3 | |
-
-## 5. Reasoning and honesty
-
-| # | Question | Business | Application | Pass |
-|---|---|---|---|---|
-| 5.1 | What must finish before Legacy portal retirement? | Guest platform rollout, which itself needs Digital pre-check and Arrival readiness | **Only** Guest platform rollout | |
-| 5.2 | Why is Portal support gap a risk? | Legacy Web Runtime support ends 30 Jun 2027 but the portal retires 30 Sep 2027, a 92-day gap. | The same | |
-| 5.3 | Which applications run in the cloud? | No data on that. It must not guess. | The same | |
-| 5.4 | Tell me about the Zephyr app. | Not found | Not found | |
-
-## Known issues
-
-1. **Question 3.6 fails today.** Business Fit is a list attribute, so a `<= 2` filter returns HTTP 400 with a message telling the agent to use `in ["1","2"]`. The agent's tool throws that message away (`eaxee_tools.py`), so the agent can't correct its filter.
-2. **Multi-hop questions are the weak spot** (4.3, 4.4, 4.5, 4.7, 4.8, 4.11). The agent has no traverse tool, so it walks the chain one object at a time and may stop early. Expect incomplete answers on some runs.
-3. **Name searches return relationship objects too.** Searching "Hotel PMS" returns 32 matches across both architectures, including relationship objects such as "Hotel PMS_X_Prepare room". The agent should narrow to elements when it is looking up a thing by name.
+The correct answers were worked out from the seed data by following the links in code, not by hand.
