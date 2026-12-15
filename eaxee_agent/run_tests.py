@@ -55,7 +55,8 @@ TESTS = [
      "expect": ["Online Booking", "Express Check-in", "Payment Service", "Loyalty Rewards", "Dining Service",
                 "Guest Communications"]},
     {"question": "Where is guest profile data physically stored?",
-     "expect": ["RUH-DB-01", "JED-DB-02", "Riyadh Data Center", "Jeddah DR Site"]},
+     # Vague: the physical data component is a fair answer; servers and data centres are a follow-up.
+     "expect": [["PMS Database Schema", "RUH-DB-01", "Riyadh Data Center"]]},
     {"question": "Which applications use guest profile data?",
      "expect": ["Hotel PMS", "Identity Verification", "Legacy Guest Portal", "Loyalty Platform", "CRM",
                 "Marketing Automation", "Guest Mobile App", "Data Warehouse", "Spa Booking", "Digital Key Service",

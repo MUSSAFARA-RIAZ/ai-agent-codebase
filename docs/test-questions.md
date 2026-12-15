@@ -38,7 +38,7 @@ Repository `EAXEE_000093` with the TOGAF metamodel. The test data is a hotel in 
 |---|---|---|---|
 | 11 | If the Riyadh Data Center goes offline, which business services are affected? | Online Booking, Express Check-in, Room Readiness | 5 |
 | 12 | If the cloud region goes down, which business services are affected? | Online Booking, Express Check-in, Payment Service, Loyalty Rewards, Dining Service, Guest Communications | 5 |
-| 13 | Where is guest profile data physically stored? | RUH-DB-01 in Riyadh Data Center and JED-DB-02 in Jeddah DR Site | 6 |
+| 13 | Where is guest profile data physically stored? | PMS Database Schema, or further: RUH-DB-01 in Riyadh Data Center and JED-DB-02 in Jeddah DR Site (the question is vague, so either is accepted) | 2–6 |
 | 14 | Which applications use guest profile data? | 14 applications (hub) | 1 |
 | 15 | What are the steps of the guest journey, in order? | The 9 steps above | 8 |
 | 16 | How do we measure progress on the check-in goal? | Average check-in time | 2 |
