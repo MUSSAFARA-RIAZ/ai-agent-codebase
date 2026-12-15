@@ -76,11 +76,13 @@ TESTS = [
      "expect": [["no limit", "unlimited", "any number", "no maximum", "no upper limit", "as many"]]},
     {"question": "What colour and icon does Logical Application Component use?",
      "expect": ["#87cefa", "application-component"]},
+    {"question": "What types of attributes does EAXEE have, and how can attributes be grouped on a form?",
+     "expect": ["primary", "relationship", "tabular"]},
     # Overview
     {"question": "What is the data in this repository about?",
      "expect": ["hotel"]},
     {"question": "Do the objects together make up any use case? If yes, briefly explain it.",
-     "expect": ["hotel", ["check-in", "check in"]]},
+     "expect": [["hotel", "guest"], ["check-in", "check in"]]},
 ]
 
 CONCURRENT_RUNS = 5

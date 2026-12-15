@@ -102,7 +102,7 @@ MAP_SKIPPED_FORMATS = {"bpmn", "file", "object", "color"}
 
 async def metamodel_map() -> str:
     """The deployed metamodel as compact text for the agent's instructions: each element concept with
-    its id, layer, its own attributes, and every connection label it can follow, with its limit when it
+    its id, layer, its own primary attributes, and its relationship attributes, with a limit when one
     has one. Pages, defaults, and appearance stay in list_concepts. Read at chat start."""
     concepts = await request_records("concepts", includeAttributes=True, includeConnections=True)
     if "error" in concepts:
@@ -114,13 +114,15 @@ async def metamodel_map() -> str:
         lines.append(f"{concept['name']} ({concept['id']}, {concept.get('layer')})")
         own = [f"{a['name']}: {a['format']}" + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
                for a in concept.get("attributes", [])
-               if a["name"] not in STANDARD_ATTRIBUTES and not a.get("table")
+               if a["name"] not in STANDARD_ATTRIBUTES and a.get("groupStyle") != "Tabular"
                and (a.get("format") or "").lower() not in MAP_SKIPPED_FORMATS]
         if own:
-            lines.append("  attributes: " + "; ".join(own))
+            lines.append("  primary attributes: " + "; ".join(own))
+        if concept.get("connections"):
+            lines.append("  relationship attributes:")
         for link in concept.get("connections", []):
             limit = connection_limit(link)
-            lines.append(f"  - {link['label']} -> {link['otherConcept']} ({link['otherConceptId']})"
+            lines.append(f"    - {link['label']} -> {link['otherConcept']} ({link['otherConceptId']})"
                          + (f" (max {limit})" if limit else ""))
     relationships = [f"{c['name']} ({c['id']}): {c.get('meaning')} / {c.get('reverseMeaning')}"
                      for c in concepts["items"] if c.get("kind") == "Relationship"]
@@ -150,10 +152,12 @@ async def list_concepts(
         ids: Exact concept IDs. Any listed ID may match.
         name: Case-insensitive partial concept name.
         kind: Element or Relationship.
-        include_attributes: Return every attribute on the concept's form: format, allowed values, default,
-            and where it sits (page number and title, page group, section, and whether it is in a table).
-        include_connections: Return allowed connections with how many objects each allows (multiplicity,
-            maximum) and the page and section they sit on, plus usedBetween for relationship types.
+        include_attributes: Return every primary attribute on the concept's form: format, allowed values,
+            default, and where it sits (page number and title, page group, and attribute group with its
+            style, Simple or Tabular).
+        include_connections: Return the relationship attributes (connections) with how many objects each
+            allows (multiplicity, maximum) and where they sit on the form, plus usedBetween for
+            relationship types.
     """
     return await request_records(
         "concepts", ids=ids, name=name, kind=kind,
