@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EAXEE AI Assistant · Request flow</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1c2535;
+      --muted: #526176;
+      --line: #64758b;
+      --accent: #245bcb;
+      --pass: #177354;
+      --reject: #b04438;
+      --return: #623eba;
+      font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      color: var(--ink);
+      background: #f2f5fa;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1460px; margin: 0 auto; padding: clamp(18px, 4vw, 58px); }
+    header { margin-bottom: 26px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.75rem); line-height: 1.1; letter-spacing: -.045em; margin: 0 0 12px; }
+    header p { margin: 0; max-width: 68ch; color: var(--muted); font-size: 1.05rem; line-height: 1.5; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    button { font: inherit; font-size: .9rem; cursor: pointer; border: 1px solid #aebad0; background: white; color: var(--ink); border-radius: 8px; padding: 8px 12px; }
+    button[aria-pressed="true"] { background: #16346b; border-color: #16346b; color: white; }
+    button:hover:not([aria-pressed="true"]) { background: #e7efff; }
+    button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .detail { background: white; border: 1px solid #d5deeb; border-left: 4px solid var(--accent); border-radius: 10px; padding: 13px 16px; margin: 0 0 14px; min-height: 78px; }
+    .detail p { margin: 4px 0 0; color: var(--muted); line-height: 1.45; }
+    .diagram { background: white; border: 1px solid #d5deeb; border-radius: 14px; overflow: auto; }
+    svg { width: 100%; height: auto; min-width: 1020px; display: block; }
+    .boundary { stroke: #a0adc4; stroke-width: 1.5; stroke-dasharray: 2.5 5; }
+    .zone-title { fill: #37506e; font-size: 16px; font-weight: 700; }
+    .edge path { fill: none; stroke: var(--edge, var(--line)); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .edge text { font-size: 13px; font-weight: 650; fill: var(--edge, var(--muted)); stroke: white; stroke-width: 5px; stroke-linejoin: round; paint-order: stroke; }
+    .pass { --edge: var(--pass); }
+    .reject { --edge: var(--reject); }
+    .return { --edge: var(--return); }
+    .node { cursor: pointer; }
+    .node > :first-child { fill: #fff; stroke: #8295ad; stroke-width: 1.5; }
+    .node.decision > :first-child { fill: #f0f5ff; stroke: #5374bc; }
+    .node.llm > :first-child { fill: #dce9ff; stroke: #3a65ba; }
+    .node text { fill: var(--ink); font-size: 15px; text-anchor: middle; dominant-baseline: central; font-weight: 670; pointer-events: none; }
+    .node tspan.sub { font-size: 13px; fill: var(--muted); font-weight: 500; }
+    .node:hover > :first-child, .node:focus > :first-child, .node.selected > :first-child { stroke: var(--accent); stroke-width: 3; }
+    .node:focus { outline: none; }
+    .node.dimmed, .edge.dimmed { opacity: .18; }
+    .node.dimmed:hover, .node.dimmed:focus, .node.selected { opacity: 1; }
+    .edge.active path { stroke-width: 2.8; }
+    .scroll-note { display: none; font-size: .9rem; color: var(--muted); margin: 10px 0 0; }
+    @media (max-width: 1080px) { .scroll-note { display: block; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>EAXEE AI Assistant</h1>
+    <p>Trace a request from the user through the web server, the agent loop, and EAXEE. Select a path to highlight it, or select a box for details.</p>
+  </header>
+  <nav class="controls" aria-label="Request paths" id="paths"></nav>
+  <aside class="detail" aria-live="polite" aria-atomic="true">
+    <strong id="detail-title"></strong>
+    <p id="detail-text"></p>
+  </aside>
+  <div class="diagram" tabindex="0" aria-label="Scrollable architecture diagram">
+    <svg viewBox="0 0 1180 884" role="group" aria-labelledby="diagram-title">
+      <title id="diagram-title">Request validation, LLM tool loop, and EAXEE access checks</title>
+      <defs id="arrows"></defs>
+      <g aria-hidden="true">
+        <rect class="boundary" x="170" y="38" width="983" height="151" rx="13" fill="#f6f8fc"/>
+        <text class="zone-title" x="191" y="64">Web Server</text>
+        <rect class="boundary" x="170" y="213" width="983" height="354" rx="13" fill="#f5f8ff"/>
+        <text class="zone-title" x="191" y="240">AI Agent</text>
+        <rect class="boundary" x="170" y="603" width="983" height="225" rx="13" fill="#f4faf8"/>
+        <text class="zone-title" x="191" y="630">EAXEE · AI Adapter</text>
+      </g>
+      <g id="edges" aria-hidden="true"></g>
+      <g id="nodes"></g>
+    </svg>
+  </div>
+  <p class="scroll-note">Scroll horizontally to see the full diagram.</p>
+</main>
+<script>
+  const svgNS = 'http://www.w3.org/2000/svg';
+
+  const nodes = [
+    ['user', 20, 87, 122, 58, ['User'], 'The user asks a question in EAXEE. EAXEE sends the request to the assistant’s web server on the user’s behalf and receives the answer or error to relay back to the user.'],
+    ['request', 199, 87, 177, 58, ['Request validation', 'Schema and bearer token'], 'The web server validates the allowed request schema, authenticates the bearer token, and checks access to the assistant.'],
+    ['forward', 582, 87, 164, 58, ['Forward request'], 'The server sends the validated request and its verified context to the agent.'],
+    ['response', 962, 87, 169, 58, ['HTTP response', '200 or error status'], 'The web server returns the final answer or an appropriate error to the same user. Request validation errors may be 400, 401, or 403.'],
+    ['instructions', 201, 272, 169, 54, ['Instructions'], 'Provides the LLM with the assistant’s role, guidance on using tools and answering, and context from the EAXEE metamodel XML. This context helps the LLM interpret concepts, relationships, and attributes.'],
+    ['definitions', 201, 336, 169, 54, ['Tool definitions'], 'The names, descriptions, and input schemas for tools the LLM can request.'],
+    ['configuration', 201, 400, 169, 64, ['LLM configuration', 'Host, model, settings'], 'The host routes the LLM call. The model and supported settings such as temperature and top-p configure generation.'],
+    ['prepare', 435, 326, 159, 64, ['Prepare LLM call'], 'Combine the validated request with instructions and tool definitions. Set the model and generation settings for the call.'],
+    ['llm', 638, 326, 106, 64, ['LLM'], 'The model assesses the request and any tool feedback, then decides whether it needs another tool call or can answer.'],
+    ['useTool', 769, 315, 132, 86, ['Use tool?'], 'If a tool is needed, the model proposes a call. Otherwise, it provides the final answer for the web server to return.'],
+    ['toolGate', 763, 425, 144, 82, ['Tool', 'validation'], 'The agent checks the proposed tool call against its registered tools. A rejected call becomes an invalid tool call result.'],
+    ['execute', 965, 437, 150, 58, ['Execute tool'], 'A valid tool sends a read-only request to the EAXEE AI Adapter. The adapter outcome is returned as tool feedback.'],
+    ['feedback', 471, 437, 174, 64, ['Tool feedback', 'Result or error'], 'Successful data, adapter access errors, and invalid tool calls return to the LLM. It can revise a call, try another tool, or answer with the available evidence.'],
+    ['eaxeeAccess', 944, 649, 192, 100, ['Authentication /', 'Authorization'], 'EAXEE checks whether the request is authenticated and authorized for the requested operation. It proceeds on success and returns an access error on rejection.'],
+    ['operation', 487, 669, 157, 60, ['Call EAXEE API', 'Read-only operation'], 'The adapter runs the requested EAXEE operation after access is approved.'],
+    ['eaxee', 342, 673, 95, 52, ['EAXEE'], 'EAXEE handles the authorized operation and its database access.'],
+    ['database', 201, 673, 102, 52, ['Database'], 'EAXEE reads the data needed for the authorized operation.'],
+    ['adapterResponse', 713, 770, 173, 43, ['Adapter response'], 'EAXEE returns data or an access error to the tool runtime. The agent passes that outcome back to the LLM.'],
+  ];
+
+  // Each connector is keyed so scenario selections can highlight the same diagram.
+  const edges = [
+    ['send', 'user', 'request', 'M142 116 H199'],
+    ['requestPass', 'request', 'forward', 'M376 116 H582', 'pass', 'Pass', 462, 106],
+    ['requestReject', 'request', 'response', 'M330 87 V65 H1046 V87', 'reject', 'Reject · 400 / 401 / 403', 752, 58],
+    ['respond', 'response', 'user', 'M1131 111 H1167 V18 H81 V87', 'return', 'Response to user', 591, 15],
+    ['accepted', 'forward', 'prepare', 'M664 145 V259 H514 V326', 'pass'],
+    ['instructionInput', 'instructions', 'prepare', 'M370 299 H396 V342 H435'],
+    ['definitionInput', 'definitions', 'prepare', 'M370 363 H435'],
+    ['configInput', 'configuration', 'prepare', 'M370 432 H396 V377 H435'],
+    ['assembled', 'prepare', 'llm', 'M594 358 H638'],
+    ['consider', 'llm', 'useTool', 'M744 358 H769'],
+    ['answer', 'useTool', 'response', 'M901 358 H1046 V145', 'pass', 'No · final answer', 924, 348],
+    ['toolCall', 'useTool', 'toolGate', 'M835 401 V425', 'pass', 'Yes', 850, 418],
+    ['toolPass', 'toolGate', 'execute', 'M907 466 H965', 'pass', 'Pass', 920, 456],
+    ['toolReject', 'toolGate', 'feedback', 'M763 466 H645', 'reject', 'Reject · invalid call', 656, 454],
+    ['backToLLM', 'feedback', 'llm', 'M558 437 V414 H691 V390', 'return', 'Tool result', 572, 407],
+    ['apiRequest', 'execute', 'eaxeeAccess', 'M1040 495 V649', '', 'Read-only REST', 1050, 590],
+    ['accessPass', 'eaxeeAccess', 'operation', 'M944 699 H644', 'pass', 'Pass', 781, 689],
+    ['accessReject', 'eaxeeAccess', 'adapterResponse', 'M1040 749 V792 H886', 'reject', 'Reject', 925, 782],
+    ['applicationCall', 'operation', 'eaxee', 'M487 699 H437', '', '', 0, 0, true],
+    ['databaseCall', 'eaxee', 'database', 'M342 699 H303', '', '', 0, 0, true],
+    ['data', 'operation', 'adapterResponse', 'M565 729 V791 H713', 'pass', 'Data', 617, 780],
+    ['apiFeedback', 'adapterResponse', 'feedback', 'M799 813 V852 H149 V533 H558 V501', 'return', 'Adapter outcome to tool runtime', 369, 844],
+  ];
+
+  const start = ['send'];
+  const model = [...start, 'requestPass', 'accepted', 'instructionInput', 'definitionInput', 'configInput', 'assembled', 'consider'];
+  const access = [...model, 'toolCall', 'toolPass', 'apiRequest'];
+  const finish = ['backToLLM', 'consider', 'answer', 'respond'];
+  const scenarios = [
+    ['Overview', 'Request and response paths', 'The web server controls access to the assistant. EAXEE separately checks access to its API. Tool results and errors return to the LLM, while the web server returns the HTTP response to the user.', []],
+    ['Successful lookup', 'Authorized EAXEE lookup', 'EAXEE approves access. The tool reads data through the adapter and returns it to the LLM, which can answer through the web server.', [...access, 'accessPass', 'applicationCall', 'databaseCall', 'data', 'apiFeedback', ...finish]],
+    ['Answer without a tool', 'Direct answer', 'The LLM has enough information to answer. The response goes back through the web server to the user.', [...model, 'answer', 'respond']],
+    ['Request rejected', 'Web server rejects the request', 'A schema or bearer-token check fails. The web server returns the HTTP error directly to the user.', [...start, 'requestReject', 'respond']],
+    ['Invalid tool call', 'Agent rejects the tool call', 'Tool validation returns an invalid call result to the LLM. The highlighted example shows the LLM then choosing to answer. It could also make another call.', [...model, 'toolCall', 'toolReject', ...finish]],
+    ['EAXEE access rejected', 'EAXEE rejects the request', 'EAXEE returns an access error to the tool runtime. The LLM receives it as tool feedback and can explain the limitation in its answer to the user.', [...access, 'accessReject', 'apiFeedback', ...finish]],
+  ];
+
+  function svgElement(tag, attributes, parent) {
+    const element = document.createElementNS(svgNS, tag);
+    for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+    parent.append(element);
+    return element;
+  }
+
+  const arrows = document.getElementById('arrows');
+  for (const [kind, color] of [['normal', 'line'], ['pass', 'pass'], ['reject', 'reject'], ['return', 'return']]) {
+    const marker = svgElement('marker', {id: `arrow-${kind}`, viewBox: '0 0 8 8', refX: 7.5, refY: 4, markerWidth: 7, markerHeight: 7, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse'}, arrows);
+    svgElement('path', {d: 'M0 0 L8 4 L0 8 Z', fill: `var(--${color})`}, marker);
+  }
+
+  const edgeElements = new Map();
+  for (const [id, , , path, kind = '', label = '', lx, ly, both] of edges) {
+    const group = svgElement('g', {class: `edge ${kind}`, 'data-edge': id}, document.getElementById('edges'));
+    const marker = `url(#arrow-${kind || 'normal'})`;
+    const line = svgElement('path', {d: path, 'marker-end': marker}, group);
+    if (both) line.setAttribute('marker-start', marker);
+    if (label) svgElement('text', {x: lx, y: ly}, group).textContent = label;
+    edgeElements.set(id, group);
+  }
+
+  const nodeElements = new Map();
+  const decisions = new Set(['useTool', 'toolGate', 'eaxeeAccess']);
+  for (const [id, x, y, width, height, lines, detail] of nodes) {
+    const decision = decisions.has(id);
+    const group = svgElement('g', {class: `node ${decision ? 'decision' : id === 'llm' ? 'llm' : ''}`, 'data-node': id, role: 'button', tabindex: 0, 'aria-label': lines.join(' — ')}, document.getElementById('nodes'));
+    const cx = x + width / 2;
+    const cy = y + height / 2;
+    if (decision) {
+      svgElement('polygon', {points: `${cx},${y} ${x + width},${cy} ${cx},${y + height} ${x},${cy}`}, group);
+    } else if (id === 'database') {
+      svgElement('path', {d: `M${x} ${y + 10} C${x} ${y - 3} ${x + width} ${y - 3} ${x + width} ${y + 10} V${y + height - 10} C${x + width} ${y + height + 3} ${x} ${y + height + 3} ${x} ${y + height - 10} Z M${x} ${y + 10} C${x} ${y + 23} ${x + width} ${y + 23} ${x + width} ${y + 10}`}, group);
+    } else {
+      svgElement('rect', {x, y, width, height, rx: 8}, group);
+    }
+    const label = svgElement('text', {x: cx, y: cy + (id === 'database' ? 5 : 0)}, group);
+    lines.forEach((line, index) => {
+      svgElement('tspan', {x: cx, dy: index === 0 ? (lines.length === 1 ? 0 : -8) : 17, class: index > 0 && !decision ? 'sub' : ''}, label).textContent = line;
+    });
+    const showNode = () => {
+      clearNodeSelection();
+      group.classList.add('selected');
+      showDetail(lines.join(' · '), detail);
+    };
+    group.addEventListener('click', showNode);
+    group.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        showNode();
+      }
+    });
+    nodeElements.set(id, group);
+  }
+
+  function showDetail(title, text) {
+    document.getElementById('detail-title').textContent = title;
+    document.getElementById('detail-text').textContent = text;
+  }
+
+  function clearNodeSelection() {
+    for (const node of nodeElements.values()) node.classList.remove('selected');
+  }
+
+  const controls = document.getElementById('paths');
+  for (const [index, [label, title, detail, route]] of scenarios.entries()) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => {
+      for (const control of controls.children) control.setAttribute('aria-pressed', String(control === button));
+      clearNodeSelection();
+      const activeEdges = new Set(route);
+      const activeNodes = new Set();
+      for (const [id, from, to] of edges) {
+        const active = activeEdges.has(id);
+        edgeElements.get(id).classList.toggle('dimmed', route.length > 0 && !active);
+        edgeElements.get(id).classList.toggle('active', active);
+        if (active) { activeNodes.add(from); activeNodes.add(to); }
+      }
+      for (const [id, node] of nodeElements) node.classList.toggle('dimmed', route.length > 0 && !activeNodes.has(id));
+      showDetail(title, detail);
+    });
+    controls.append(button);
+    if (index === 0) button.click();
+  }
+</script>
+</body>
+</html>
