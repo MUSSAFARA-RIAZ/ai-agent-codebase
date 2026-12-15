@@ -72,7 +72,7 @@ TESTS = [
      "expect": ["Characteristics", "Lifecycle"]},
     {"question": "Which page of the Process form shows the roles it involves?",
      "expect": ["Organization"]},
-    {"question": "How many data entities can one process operate on?",
+    {"question": "How many data entities can one logical application component operate on?",
      "expect": [["no limit", "unlimited", "any number", "no maximum", "no upper limit", "as many"]]},
     {"question": "What colour and icon does Logical Application Component use?",
      "expect": ["#87cefa", "application-component"]},
@@ -135,6 +135,9 @@ def summarize_path(items: list, answer: str) -> dict:
     asked_later = lambda number: {i for _, arguments, _ in calls[number + 1:] for i in (arguments.get("ids") or [])}
     visited = {names.get(i, i) for _, arguments, _ in calls for i in (arguments.get("ids") or [])}
     visited |= {arguments["name"] for tool, arguments, _ in calls if tool == "list_objects" and arguments.get("name")}
+    # Every object on a traverse path was explored, even though the agent never looked it up by itself.
+    visited |= {hop.get("name") for tool, _, output in calls if tool == "traverse_objects"
+                for record in output.get("items", []) for path in record.get("paths") or [] for hop in path}
     text = normalize(answer)
     reached, skipped = [], {}
     for tool, _, output in calls:  # a traverse ends where it ends: its results named in the answer
@@ -174,7 +177,8 @@ def step_label(tool: str, arguments: dict, output: dict, names: dict) -> str:
         start = ", ".join(names.get(i, i) for i in arguments.get("start_ids") or [])
         hops = " > ".join(f"{step.get('concept')}{' (repeat)' if step.get('repeat') else ''}"
                           for step in output.get("steps", []))
-        return f"traverse {start} > {hops} ({output.get('total', 0)} found)"
+        stopped = output.get("stoppedAt")
+        return f"traverse {start} > {hops} ({output.get('total', 0)} found"                + (f", stopped at step {stopped['step']})" if stopped else ")")
     if tool == "list_concepts":
         return "metamodel lookup: " + (arguments.get("name") or ", ".join(arguments.get("ids") or []) or "all")
     return tool.replace("_", " ")

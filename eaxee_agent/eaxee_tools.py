@@ -258,7 +258,8 @@ async def traverse_objects(
     step's side, as list_concepts include_connections shows them. Returns the objects reached at the
     last step nearest first, each with `hops` (links from the start) and the paths that lead to it, so a
     chain comes back in order. `byHops` lists the names at each distance; two names at the same
-    distance are where a chain splits. A wrong concept or label is rejected with the
+    distance are where a chain splits. When a step finds nothing, `stoppedAt` names it and lists
+    `linksFound`, the links the objects reached so far actually have, to replan from. A wrong concept or label is rejected with the
     valid ones listed.
 
     Args:

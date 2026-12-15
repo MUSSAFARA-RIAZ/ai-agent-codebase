@@ -52,7 +52,7 @@ These ask about the deployed metamodel itself, so they need no architecture.
 |---|---|---|
 | 18 | On which page of the Logical Application Component form can I find Production End Date? | Page 6, Characteristics, in the Lifecycle section |
 | 19 | Which page of the Process form shows the roles it involves? | Page 2, Organization |
-| 20 | How many data entities can one process operate on? | Any number (no limit) |
+| 20 | How many data entities can one logical application component operate on? | Any number (no limit) |
 | 21 | What colour and icon does Logical Application Component use? | Layer colour #87cefa, icon application-component.svg |
 
 ## Overview questions
