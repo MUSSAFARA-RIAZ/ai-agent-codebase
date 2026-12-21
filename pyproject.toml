@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eaxee-agent"
+version = "0.1.0"
+description = "EAXEE Architecture Specialist: an OpenAI Agents SDK agent that answers questions from the EAXEE REST API."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "openai-agents>=0.26,<1",
+    "httpx>=0.28,<1",
+    "typing-extensions>=4.12,<5",
+]
+
+[project.optional-dependencies]
+# The terminal chat and the test run read eaxee_agent/.env; the messenger reads its own settings.
+cli = ["python-dotenv>=1.0,<2"]
+
+[tool.setuptools]
+packages = ["eaxee_agent"]

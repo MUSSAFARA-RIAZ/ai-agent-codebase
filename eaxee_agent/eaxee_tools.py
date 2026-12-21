@@ -1,11 +1,28 @@
+import logging
+from dataclasses import dataclass, field
 from os import getenv
 from typing import Any, Literal
 
 import httpx
-from agents import function_tool
+from agents import RunContextWrapper, function_tool
 from typing_extensions import TypedDict
 
-Kind = Literal["Element", "Relationship"]
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class EaxeeAccess:
+    """Whose access the agent reads EAXEE with: the user's signed token, sent as the bearer token to
+    /rest/ai. EAXEE takes the user and the repository from the token, so the agent only ever reads
+    what that user can read. Passed to every run as its context; never shown to the model."""
+    token: str = field(repr=False)
+
+
+class EaxeeError(RuntimeError):
+    """EAXEE could not be read, for example the metamodel when the agent is built."""
+
+
+Kind =Literal["Element", "Relationship"]
 QueryValue = str | int | bool | list[str] | None
 AttributeOperator = Literal["=", "!=", "<", "<=", ">", ">=", "contains", "in", "is_empty", "is_not_empty"]
 AttributeValue = str | int | float | bool
@@ -29,7 +46,7 @@ def error_message(response: httpx.Response) -> str:
 
 
 async def request_records(
-    endpoint: str, *, body: dict[str, Any] | None = None, **filters: QueryValue
+    access: EaxeeAccess, endpoint: str, *, body: dict[str, Any] | None = None, **filters: QueryValue
 ) -> dict[str, Any] | list[Any]:
     ids = filters.pop("ids", None)
     if isinstance(ids, list):
@@ -53,10 +70,7 @@ async def request_records(
         ):
             return {"error": "Set EAXEE_API_BASE_URL to an HTTP or HTTPS base URL without credentials, a query, or a fragment."}
 
-        headers = {"Accept": "application/json"}
-        token = getenv("EAXEE_API_TOKEN", "").strip()
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
+        headers = {"Accept": "application/json", "Authorization": f"Bearer {access.token}"}
         async with httpx.AsyncClient(base_url=base_url, headers=headers, timeout=15.0) as client:
             if body is None:
                 response = await client.get(f"rest/ai/{endpoint}", params=params)
@@ -100,34 +114,64 @@ STANDARD_ATTRIBUTES = {"Name", "Short Name", "ID", "Description", "Type", "Actio
 MAP_SKIPPED_FORMATS = {"bpmn", "file", "object", "color"}
 
 
-async def metamodel_map() -> str:
-    """The deployed metamodel as compact text for the agent's instructions: each element concept with
-    its id, layer, its own primary attributes, and its relationship attributes, with a limit when one
-    has one. Pages, defaults, and appearance stay in list_concepts. Read at chat start."""
-    concepts = await request_records("concepts", includeAttributes=True, includeConnections=True)
-    if "error" in concepts:
-        raise SystemExit(f"Could not read the metamodel: {concepts['error']}")
-    lines = []
-    for concept in concepts["items"]:
+# Prompt budget for the metamodel map. 100k chars is roughly 25k tokens. Raise it if you have room.
+MAP_BUDGET = 100_000
+
+
+def render_map(concepts: list[dict[str, Any]], level: int) -> str:
+    """level 2: attributes with values and connections with limits.
+    level 1: attribute names only, connection labels and target names.
+    level 0: concept names, ids and layers only (details come from list_concepts)."""
+    lines = ["Each concept's id is on its own line below. Connections name the other concept; "
+             "look up its id on that concept's line."]
+    for concept in concepts:
         if concept.get("kind") != "Element":
             continue
         lines.append(f"{concept['name']} ({concept['id']}, {concept.get('layer')})")
-        own = [f"{a['name']}: {a['format']}" + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
-               for a in concept.get("attributes", [])
+        if level == 0:
+            continue
+
+        own = [a for a in concept.get("attributes", [])
                if a["name"] not in STANDARD_ATTRIBUTES and a.get("groupStyle") != "Tabular"
                and (a.get("format") or "").lower() not in MAP_SKIPPED_FORMATS]
         if own:
-            lines.append("  primary attributes: " + "; ".join(own))
-        if concept.get("connections"):
-            lines.append("  relationship attributes:")
+            if level == 2:
+                text = "; ".join(f"{a['name']}: {a['format']}"
+                                 + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
+                                 for a in own)
+            else:
+                text = "; ".join(a["name"] for a in own)
+            lines.append("  primary attributes: " + text)
+
+        seen = set()
+        links = []
         for link in concept.get("connections", []):
-            limit = connection_limit(link)
-            lines.append(f"    - {link['label']} -> {link['otherConcept']} ({link['otherConceptId']})"
-                         + (f" (max {limit})" if limit else ""))
+            limit = connection_limit(link) if level == 2 else None
+            entry = f"{link['label']} -> {link['otherConcept']}" + (f" (max {limit})" if limit else "")
+            if entry not in seen:  # the same label to the same concept is listed once
+                seen.add(entry)
+                links.append(entry)
+        if links:
+            lines.append("  relationship attributes: " + "; ".join(links))
+
     relationships = [f"{c['name']} ({c['id']}): {c.get('meaning')} / {c.get('reverseMeaning')}"
-                     for c in concepts["items"] if c.get("kind") == "Relationship"]
+                     for c in concepts if c.get("kind") == "Relationship"]
     lines += ["", "Relationship concepts: " + "; ".join(relationships)]
     return "\n".join(lines)
+
+
+async def metamodel_map(access: EaxeeAccess, budget: int = MAP_BUDGET) -> str:
+    """The deployed metamodel as compact text for the agent's instructions, at the most detailed
+    level that fits the budget. Pages, defaults, and appearance stay in list_concepts."""
+    concepts = await request_records(access, "concepts", includeAttributes=True, includeConnections=True)
+    if "error" in concepts:
+        raise EaxeeError(f"Could not read the metamodel: {concepts['error']}")
+    for level in (2, 1, 0):
+        text = render_map(concepts["items"], level)
+        if len(text) <= budget:
+            logger.info("Metamodel map: level %s, %s characters.", level, f"{len(text):,}")
+            return text
+    raise EaxeeError(f"Metamodel map is {len(text):,} characters even at the smallest level; raise MAP_BUDGET.")
 
 
 def connection_limit(link: dict[str, Any]) -> str | None:
@@ -140,6 +184,7 @@ def connection_limit(link: dict[str, Any]) -> str | None:
 
 @function_tool
 async def list_concepts(
+    ctx: RunContextWrapper[EaxeeAccess],
     ids: list[str] | None = None,
     name: str | None = None,
     kind: Kind | None = None,
@@ -160,12 +205,13 @@ async def list_concepts(
             relationship types.
     """
     return await request_records(
-        "concepts", ids=ids, name=name, kind=kind,
+        ctx.context, "concepts", ids=ids, name=name, kind=kind,
         includeAttributes=include_attributes, includeConnections=include_connections,
     )
 
 @function_tool
 async def list_objects(
+    ctx: RunContextWrapper[EaxeeAccess],
     ids: list[str] | None = None,
     name: str | None = None,
     kind: Kind | None = None,
@@ -191,13 +237,14 @@ async def list_objects(
         limit: Maximum records to return. Omit for the EAXEE default.
     """
     return await request_records(
-        "objects", ids=ids, name=name, kind=kind,
+        ctx.context, "objects", ids=ids, name=name, kind=kind,
         conceptId=concept_id, architectureId=architecture_id,
         includeAttributes=include_attributes, includeConnections=include_connections, limit=limit,
     )
 
 @function_tool
 async def list_architectures(
+    ctx: RunContextWrapper[EaxeeAccess],
     name: str | None = None,
     include_contents: bool = False,
 ) -> dict[str, Any]:
@@ -208,11 +255,12 @@ async def list_architectures(
         include_contents: Return what each architecture holds: per concept, how many objects and a few
             example names, plus how many links. Use it for an overview of what the data is about.
     """
-    return await request_records("architectures", name=name, includeContents=include_contents)
+    return await request_records(ctx.context, "architectures", name=name, includeContents=include_contents)
 
 
 @function_tool
 async def query_objects(
+    ctx: RunContextWrapper[EaxeeAccess],
     concept_id: str,
     filters: list[AttributeFilter],
     architecture_id: str | None = None,
@@ -247,11 +295,12 @@ async def query_objects(
         body["architectureId"] = architecture_id
     if attributes is not None:
         body["attributes"] = attributes
-    return await request_records("objects/query", body=body)
+    return await request_records(ctx.context, "objects/query", body=body)
 
 
 @function_tool
 async def traverse_objects(
+    ctx: RunContextWrapper[EaxeeAccess],
     start_ids: list[str],
     steps: list[TraverseStep],
     limit: int | None = None,
@@ -289,4 +338,4 @@ async def traverse_objects(
     }
     if limit is not None:
         body["limit"] = limit
-    return await request_records("objects/traverse", body=body)
+    return await request_records(ctx.context, "objects/traverse", body=body)

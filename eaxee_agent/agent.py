@@ -1,13 +1,27 @@
-import asyncio
+"""The EAXEE Architecture Specialist: its instructions, how it is built, and how one question runs.
+
+Build one agent per repository with build_agent (it reads that repository's metamodel) and reuse it
+for every question there. ask() runs one question and yields what happens as it happens.
+"""
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from datetime import date
 from os import getenv
 from pathlib import Path
 
-from agents import Agent, ModelSettings, RunConfig, Runner, ToolCallItem
-from dotenv import load_dotenv
+from agents import Agent, ModelSettings, RunConfig, RunContextWrapper, Runner, ToolCallItem
+from openai.types.responses import ResponseTextDeltaEvent
 from openai.types.shared import Reasoning
 
-from eaxee_tools import list_architectures, list_concepts, list_objects, metamodel_map, query_objects, traverse_objects
+from .eaxee_tools import (
+    EaxeeAccess,
+    list_architectures,
+    list_concepts,
+    list_objects,
+    metamodel_map,
+    query_objects,
+    traverse_objects,
+)
 
 INSTRUCTIONS = """# Role
 
@@ -82,56 +96,95 @@ Users may refer to these ideas with their own enterprise architecture terminolog
 
 MAX_TURNS = 16
 RUN_CONFIG = RunConfig(tracing_disabled=False, trace_include_sensitive_data=False)
+DEFAULT_MODEL = "gpt-5.4-mini-2026-03-17"
 
 
-async def build_agent() -> Agent:
-    """Loads eaxee_agent/.env, reads the deployed metamodel, and returns the specialist.
-    Shared by the chat and the test run."""
-    load_dotenv(Path(__file__).with_name(".env"))
-    if not all(getenv(name, "").strip() for name in ("EAXEE_API_BASE_URL", "OPENAI_API_KEY")):
-        raise SystemExit("Set EAXEE_API_BASE_URL and OPENAI_API_KEY in eaxee_agent/.env.")
+@dataclass(frozen=True)
+class ToolStarted:
+    """The agent called a tool, such as list_objects. arguments is the JSON it sent."""
+    tool: str
+    arguments: str
+
+
+@dataclass(frozen=True)
+class TextDelta:
+    """The next piece of text as the model writes it. Text written before a tool call is
+    thinking aloud, not the answer: discard what has arrived when a ToolStarted follows."""
+    text: str
+
+
+@dataclass(frozen=True)
+class Finished:
+    """The final answer and the tokens the whole run used."""
+    answer: str
+    input_tokens: int
+    output_tokens: int
+
+
+AgentEvent = ToolStarted | TextDelta | Finished
+
+
+async def build_agent(access: EaxeeAccess) -> Agent[EaxeeAccess]:
+    """Reads the deployed metamodel with the given access and returns the specialist for that
+    repository. Every user of a repository shares its metamodel, so one agent serves them all."""
+    if not getenv("OPENAI_API_KEY", "").strip():
+        raise RuntimeError("Set OPENAI_API_KEY.")
+    metamodel = await metamodel_map(access)
 
     # The metamodel comes before the date so the long, unchanging start of the prompt is cached.
-    return Agent(
+    # The date is filled in on each run, so an agent kept past midnight still knows the day.
+    def instructions(context: RunContextWrapper[EaxeeAccess], agent: Agent[EaxeeAccess]) -> str:
+        return (f"{INSTRUCTIONS}\n# Deployed metamodel\n\n{metamodel}\n\n"
+                f"# Runtime Context\n\nLocal date: {date.today()}.")
+
+    return Agent[EaxeeAccess](
         name="EAXEE Architecture Specialist",
-        instructions=f"{INSTRUCTIONS}\n# Deployed metamodel\n\n{await metamodel_map()}\n\n"
-                     f"# Runtime Context\n\nLocal date: {date.today()}.",
-        model=getenv("OPENAI_MODEL", "").strip() or "gpt-5.4-mini-2026-03-17",
+        instructions=instructions,
+        model=getenv("OPENAI_MODEL", "").strip() or DEFAULT_MODEL,
         # gpt-5-mini reasoned at medium by default; newer models do not reason unless asked.
         model_settings=ModelSettings(parallel_tool_calls=False, reasoning=Reasoning(effort="medium")),
         tools=[list_concepts, list_objects, list_architectures, query_objects, traverse_objects],
     )
 
 
-async def main() -> None:
-    specialist = await build_agent()
-    print("Ask a question about your architecture. Press Enter on an empty line to quit.")
-    history = []
-    while True:
-        question = input("\nYou: ").strip()
-        if not question:
-            break
+async def ask(
+    agent: Agent[EaxeeAccess], access: EaxeeAccess, history: list[dict[str, str]], question: str
+) -> AsyncIterator[AgentEvent]:
+    """Runs one question and yields each tool call and piece of text, then Finished.
 
-        result = Runner.run_streamed(
-            specialist,
-            history + [{"role": "user", "content": question}],
-            max_turns=MAX_TURNS,
-            run_config=RUN_CONFIG,
-        )
+    history is the conversation so far as plain messages, {"role": "user" | "assistant", "content"}:
+    earlier questions and final answers only. Tool results are left out on purpose: they are large,
+    and the agent looks up again what a follow-up needs. access must be for the agent's repository.
+    Stopping the iteration (or cancelling the task) stops the run.
+    """
+    result = Runner.run_streamed(
+        agent,
+        [*history, {"role": "user", "content": question}],
+        context=access,
+        max_turns=MAX_TURNS,
+        run_config=RUN_CONFIG,
+    )
+    try:
         async for event in result.stream_events():
-            if event.type != "run_item_stream_event":
-                continue
+            if event.type == "raw_response_event" and isinstance(event.data, ResponseTextDeltaEvent):
+                yield TextDelta(event.data.delta)
+            elif event.type == "run_item_stream_event" and isinstance(event.item, ToolCallItem):
+                yield ToolStarted(event.item.tool_name or "tool", getattr(event.item.raw_item, "arguments", "{}"))
+    finally:
+        if not result.is_complete:
+            result.cancel()
 
-            item = event.item
-            if isinstance(item, ToolCallItem):
-                name = item.tool_name or "Tool"
-                arguments = getattr(item.raw_item, "arguments", "{}")
-                print(f"Calling {name} with {arguments}", flush=True)
-
-        print(f"\nAgent: {result.final_output}", flush=True)
-        # Keep the whole conversation so the agent can use earlier answers, such as the chosen architecture.
-        history = result.to_input_list()
+    usage = result.context_wrapper.usage
+    yield Finished(str(result.final_output), usage.input_tokens, usage.output_tokens)
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+def local_access() -> EaxeeAccess:
+    """For the terminal chat and the test run: loads eaxee_agent/.env into the environment and
+    returns access with EAXEE_API_TOKEN, a token from GET /rest/messenger/token while logged in."""
+    from dotenv import load_dotenv  # only the terminal tools read .env; the messenger has its own
+
+    load_dotenv(Path(__file__).with_name(".env"))
+    token = getenv("EAXEE_API_TOKEN", "").strip()
+    if not token or not getenv("EAXEE_API_BASE_URL", "").strip():
+        raise RuntimeError("Set EAXEE_API_BASE_URL and EAXEE_API_TOKEN in eaxee_agent/.env.")
+    return EaxeeAccess(token=token)

@@ -3,13 +3,14 @@
 Each question runs in a fresh conversation. An answer passes when it contains every expected name.
 The run prints one line per question and saves the full answers to test_results/ for comparing runs.
 
-    .\\.venv\\Scripts\\python.exe run_tests.py               # all questions once
-    .\\.venv\\Scripts\\python.exe run_tests.py --repeat 3    # each question 3 times, to see flaky ones
-    .\\.venv\\Scripts\\python.exe run_tests.py --only 3 6    # just questions 3 and 6
+    python -m eaxee_agent.run_tests               # all questions once
+    python -m eaxee_agent.run_tests --repeat 3    # each question 3 times, to see flaky ones
+    python -m eaxee_agent.run_tests --only 3 6    # just questions 3 and 6
 """
 import argparse
 import asyncio
 import json
+import logging
 import re
 import time
 from datetime import datetime
@@ -18,7 +19,7 @@ from pathlib import Path
 from agents import Runner, ToolCallItem
 from agents.items import ToolCallOutputItem
 
-from main import MAX_TURNS, RUN_CONFIG, build_agent
+from .agent import MAX_TURNS, RUN_CONFIG, build_agent, local_access
 
 # Expected answers for the TOGAF hotel in architecture1 (see docs/test-questions.md).
 # Every entry in "expect" must appear in the answer; a list means any one of its spellings.
@@ -204,11 +205,12 @@ def trace_text(result: dict) -> str:
     return "\n".join(lines + [""])
 
 
-async def run_one(agent, number: int, test: dict, limit: asyncio.Semaphore) -> dict:
+async def run_one(agent, access, number: int, test: dict, limit: asyncio.Semaphore) -> dict:
     async with limit:
         started = time.monotonic()
         try:
-            result = await Runner.run(agent, test["question"], max_turns=MAX_TURNS, run_config=RUN_CONFIG)
+            result = await Runner.run(agent, test["question"], context=access, max_turns=MAX_TURNS,
+                                      run_config=RUN_CONFIG)
         except Exception as error:  # a failed run is a failed test, not a crashed test run
             return {"number": number, "question": test["question"], "passed": False,
                     "missing": [], "error": f"{type(error).__name__}: {error}"}
@@ -237,10 +239,13 @@ async def main() -> None:
     parser.add_argument("--repeat", type=int, default=1, metavar="N", help="runs per question")
     args = parser.parse_args()
 
-    agent = await build_agent()
+    logging.basicConfig(format="%(message)s")
+    logging.getLogger("eaxee_agent").setLevel(logging.INFO)
+    access = local_access()
+    agent = await build_agent(access)
     chosen = [(n, t) for n, t in enumerate(TESTS, 1) if not args.only or n in args.only]
     limit = asyncio.Semaphore(CONCURRENT_RUNS)
-    results = await asyncio.gather(*(run_one(agent, n, t, limit) for n, t in chosen for _ in range(args.repeat)))
+    results = await asyncio.gather(*(run_one(agent, access, n, t, limit) for n, t in chosen for _ in range(args.repeat)))
 
     print(f"\n{'#':>2}  {'result':6}  {'tools':>5}  {'tokens':>7}  {'secs':>5}  question / missing")
     for r in sorted(results, key=lambda r: r["number"]):
