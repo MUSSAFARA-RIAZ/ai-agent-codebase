@@ -1,7 +1,8 @@
 """The EAXEE Architecture Specialist: its instructions, how it is built, and how one question runs.
 
 Build one agent per repository with build_agent (it reads that repository's metamodel) and reuse it
-for every question there. ask() runs one question and yields what happens as it happens.
+for every question there while deployed_metamodel() still returns what it returned before building it.
+ask() runs one question and yields what happens as it happens.
 """
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -115,10 +116,12 @@ class TextDelta:
 
 @dataclass(frozen=True)
 class Finished:
-    """The final answer and the tokens the whole run used."""
+    """The final answer and the tokens the whole run used. cached_input_tokens is the part of
+    input_tokens that OpenAI served from its prompt cache, which is billed at a lower price."""
     answer: str
     input_tokens: int
     output_tokens: int
+    cached_input_tokens: int = 0
 
 
 AgentEvent = ToolStarted | TextDelta | Finished
@@ -175,7 +178,8 @@ async def ask(
             result.cancel()
 
     usage = result.context_wrapper.usage
-    yield Finished(str(result.final_output), usage.input_tokens, usage.output_tokens)
+    yield Finished(str(result.final_output), usage.input_tokens, usage.output_tokens,
+                   usage.input_tokens_details.cached_tokens or 0)
 
 
 def local_access() -> EaxeeAccess:

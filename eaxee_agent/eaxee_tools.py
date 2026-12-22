@@ -22,6 +22,16 @@ class EaxeeError(RuntimeError):
     """EAXEE could not be read, for example the metamodel when the agent is built."""
 
 
+@dataclass(frozen=True)
+class DeployedMetamodel:
+    """Which metamodel a repository has deployed, and when. Every deployment changes deployed_on,
+    so two values are equal only while no deployment happened in between."""
+    id: str | None
+    name: str | None
+    version: str | None
+    deployed_on: str | None
+
+
 Kind =Literal["Element", "Relationship"]
 QueryValue = str | int | bool | list[str] | None
 AttributeOperator = Literal["=", "!=", "<", "<=", ">", ">=", "contains", "in", "is_empty", "is_not_empty"]
@@ -45,9 +55,50 @@ def error_message(response: httpx.Response) -> str:
     return str(message) if message else "no details"
 
 
+async def fetch_json(
+    access: EaxeeAccess, endpoint: str, *, params: dict[str, Any] | None = None, body: dict[str, Any] | None = None
+) -> Any:
+    """GET /rest/ai/{endpoint}, or POST it when there is a body, as the user, and return the JSON.
+    Raises EaxeeError with a message the model can act on."""
+    try:
+        base_url = httpx.URL(getenv("EAXEE_API_BASE_URL", "").strip())
+        if (
+            base_url.scheme not in {"http", "https"}
+            or not base_url.host
+            or base_url.userinfo
+            or base_url.query
+            or base_url.fragment
+        ):
+            raise EaxeeError("Set EAXEE_API_BASE_URL to an HTTP or HTTPS base URL without credentials, a query, or a fragment.")
+
+        headers = {"Accept": "application/json", "Authorization": f"Bearer {access.token}"}
+        async with httpx.AsyncClient(base_url=base_url, headers=headers, timeout=15.0) as client:
+            if body is None:
+                response = await client.get(f"rest/ai/{endpoint}", params=params)
+            else:
+                response = await client.post(f"rest/ai/{endpoint}", json=body)
+        response.raise_for_status()
+    except httpx.InvalidURL:
+        raise EaxeeError("EAXEE_API_BASE_URL is invalid.") from None
+    except httpx.HTTPStatusError as error:
+        # EAXEE explains a rejected request, e.g. which concept ids or labels are valid. Pass that on.
+        raise EaxeeError(f"EAXEE {endpoint} returned HTTP {error.response.status_code}: "
+                         f"{error_message(error.response)}") from None
+    except httpx.TimeoutException:
+        raise EaxeeError(f"EAXEE {endpoint} timed out.") from None
+    except httpx.RequestError:
+        raise EaxeeError(f"Could not reach EAXEE {endpoint}.") from None
+
+    try:
+        return response.json()
+    except ValueError:
+        raise EaxeeError(f"EAXEE {endpoint} returned invalid JSON.") from None
+
+
 async def request_records(
     access: EaxeeAccess, endpoint: str, *, body: dict[str, Any] | None = None, **filters: QueryValue
 ) -> dict[str, Any] | list[Any]:
+    """What the tools return: EAXEE's records, or {"error": ...} for the model to correct and retry."""
     ids = filters.pop("ids", None)
     if isinstance(ids, list):
         if not ids or any(not record_id.strip() or "," in record_id for record_id in ids):
@@ -60,37 +111,9 @@ async def request_records(
 
     params = {key: value for key, value in filters.items() if value is not None}
     try:
-        base_url = httpx.URL(getenv("EAXEE_API_BASE_URL", "").strip())
-        if (
-            base_url.scheme not in {"http", "https"}
-            or not base_url.host
-            or base_url.userinfo
-            or base_url.query
-            or base_url.fragment
-        ):
-            return {"error": "Set EAXEE_API_BASE_URL to an HTTP or HTTPS base URL without credentials, a query, or a fragment."}
-
-        headers = {"Accept": "application/json", "Authorization": f"Bearer {access.token}"}
-        async with httpx.AsyncClient(base_url=base_url, headers=headers, timeout=15.0) as client:
-            if body is None:
-                response = await client.get(f"rest/ai/{endpoint}", params=params)
-            else:
-                response = await client.post(f"rest/ai/{endpoint}", json=body)
-        response.raise_for_status()
-    except httpx.InvalidURL:
-        return {"error": "EAXEE_API_BASE_URL is invalid."}
-    except httpx.HTTPStatusError as error:
-        # EAXEE explains a rejected request, e.g. which concept ids or labels are valid. Pass that on.
-        return {"error": f"EAXEE {endpoint} returned HTTP {error.response.status_code}: {error_message(error.response)}"}
-    except httpx.TimeoutException:
-        return {"error": f"EAXEE {endpoint} timed out."}
-    except httpx.RequestError:
-        return {"error": f"Could not reach EAXEE {endpoint}."}
-
-    try:
-        payload = response.json()
-    except ValueError:
-        return {"error": f"EAXEE {endpoint} returned invalid JSON."}
+        payload = await fetch_json(access, endpoint, params=params, body=body)
+    except EaxeeError as error:
+        return {"error": str(error)}
 
     if body is not None:
         if isinstance(payload, (dict, list)):
@@ -166,6 +189,15 @@ def render_map(concepts: list[dict[str, Any]], level: int) -> str:
                      for c in concepts if c.get("kind") == "Relationship"]
     lines += ["", "Relationship concepts: " + "; ".join(relationships)]
     return "\n".join(lines)
+
+
+async def deployed_metamodel(access: EaxeeAccess) -> DeployedMetamodel:
+    """The repository's deployed metamodel, as EEATool.published_metamodel records it. Compare it with
+    the one an agent was built from to know when to build a new one. Raises EaxeeError."""
+    payload = await fetch_json(access, "metamodel/deployed")
+    if not isinstance(payload, dict):
+        raise EaxeeError("EAXEE metamodel/deployed returned no metamodel.")
+    return DeployedMetamodel(payload.get("id"), payload.get("name"), payload.get("version"), payload.get("deployedOn"))
 
 
 async def metamodel_map(access: EaxeeAccess, budget: int = MAP_BUDGET) -> str:
