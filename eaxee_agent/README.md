@@ -29,7 +29,7 @@ py -3 -m venv .venv
 if (!(Test-Path eaxee_agent\.env)) { Copy-Item eaxee_agent\.env.example eaxee_agent\.env }
 ```
 
-Set `OPENAI_API_KEY`, `EAXEE_API_BASE_URL` and `EAXEE_API_TOKEN` in `eaxee_agent/.env`. Use the EAXEE host with any deployment prefix before `/rest/ai`. `/rest/ai` needs a user token: log in to EAXEE in the browser, open `<EAXEE host>/rest/messenger/token`, and copy `token` into `EAXEE_API_TOKEN`. It lasts one hour and covers the repository you logged in to.
+Set `OPENAI_API_KEY`, `EAXEE_API_BASE_URL` and `EAXEE_API_TOKEN` in `eaxee_agent/.env`. Use the EAXEE host with any deployment prefix before `/rest/ai`. `/rest/ai` needs a user token: log in to EAXEE in the browser, open `<EAXEE host>/rest/messenger/token`, and copy `token` into `EAXEE_API_TOKEN`. It lasts 15 minutes and covers the repository you logged in to.
 
 Run the demo from the repository root.
 
