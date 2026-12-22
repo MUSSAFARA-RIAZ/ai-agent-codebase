@@ -40,7 +40,7 @@ flowchart LR
 | `list_concepts` | `GET /rest/ai/concepts` | Which element or relationship types exist, and what attributes or connections do those types define? |
 | `list_architectures` | `GET /rest/ai/architectures` | Which architecture matches a name, and what ID can scope an object search? |
 | `list_objects` | `GET /rest/ai/objects` | Which concrete objects match known IDs or filters, and what values or links do they have? |
-| `query_objects` | `POST /rest/ai/objects/query` | Which objects of a given concept match conditions on stored values, such as a date range or numeric threshold? |
+| `query_objects` | `POST /rest/ai/objects/query` | Which objects of the given concepts match conditions on stored values, such as a date range or numeric threshold? |
 
 ## Example
 

@@ -117,13 +117,23 @@ MAP_SKIPPED_FORMATS = {"bpmn", "file", "object", "color"}
 # Prompt budget for the metamodel map. 100k chars is roughly 25k tokens. Raise it if you have room.
 MAP_BUDGET = 100_000
 
+# The first line of the map at each level, telling the model what the map leaves out.
+MAP_HEADERS = {
+    2: "Each concept's id is on its own line below. Connections name the other concept; "
+       "look up its id on that concept's line.",
+    1: "Each concept's id is on its own line below. Relationship attributes (connections) are left out: "
+       "get them with list_concepts include_connections, passing the ids of every concept you need in one call.",
+    0: "Only concept names, ids, and layers are listed: get attributes and connections with list_concepts "
+       "include_attributes or include_connections, passing the ids of every concept you need in one call.",
+}
+
 
 def render_map(concepts: list[dict[str, Any]], level: int) -> str:
-    """level 2: attributes with values and connections with limits.
-    level 1: attribute names only, connection labels and target names.
-    level 0: concept names, ids and layers only (details come from list_concepts)."""
-    lines = ["Each concept's id is on its own line below. Connections name the other concept; "
-             "look up its id on that concept's line."]
+    """level 2: primary attributes with formats and values, and connections with limits.
+    level 1: the same primary attributes, no connections. A metamodel with thousands of connections
+             still fits, and the model reads connections from list_concepts when it needs them.
+    level 0: concept names, ids and layers only."""
+    lines = [MAP_HEADERS[level]]
     for concept in concepts:
         if concept.get("kind") != "Element":
             continue
@@ -135,18 +145,16 @@ def render_map(concepts: list[dict[str, Any]], level: int) -> str:
                if a["name"] not in STANDARD_ATTRIBUTES and a.get("groupStyle") != "Tabular"
                and (a.get("format") or "").lower() not in MAP_SKIPPED_FORMATS]
         if own:
-            if level == 2:
-                text = "; ".join(f"{a['name']}: {a['format']}"
-                                 + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
-                                 for a in own)
-            else:
-                text = "; ".join(a["name"] for a in own)
-            lines.append("  primary attributes: " + text)
+            lines.append("  primary attributes: " + "; ".join(
+                f"{a['name']}: {a['format']}" + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
+                for a in own))
+        if level == 1:
+            continue
 
         seen = set()
         links = []
         for link in concept.get("connections", []):
-            limit = connection_limit(link) if level == 2 else None
+            limit = connection_limit(link)
             entry = f"{link['label']} -> {link['otherConcept']}" + (f" (max {limit})" if limit else "")
             if entry not in seen:  # the same label to the same concept is listed once
                 seen.add(entry)
@@ -261,22 +269,27 @@ async def list_architectures(
 @function_tool
 async def query_objects(
     ctx: RunContextWrapper[EaxeeAccess],
-    concept_id: str,
+    concept_ids: list[str],
     filters: list[AttributeFilter],
     architecture_id: str | None = None,
     attributes: list[str] | None = None,
 ) -> dict[str, Any] | list[Any]:
-    """Find objects of a concept by filtering stored attribute values on the EAXEE server.
+    """Find objects of one or more concepts by filtering stored attribute values on the EAXEE server.
+
+    Every concept is searched with the same filters, so put all the concepts that have the attribute in
+    one call instead of calling once per concept. Results come back per concept, each with its total
+    and items. A concept that lacks a named attribute gets an error entry, and the others are still
+    searched.
 
     Args:
-        concept_id: Exact concept ID. Resolve it with list_concepts if needed.
+        concept_ids: Exact concept IDs, up to 30.
         filters: Attribute comparisons. Use exact attribute names and YYYY-MM-DD for dates.
             Supply a list of values for in, and null for is_empty or is_not_empty.
         architecture_id: Optional exact architecture ID to scope the search.
         attributes: Names of extra attributes to include in the result, when needed.
     """
-    if not concept_id.strip() or not filters:
-        return {"error": "Provide a concept ID and at least one attribute filter."}
+    if not concept_ids or any(not concept_id.strip() for concept_id in concept_ids) or not filters:
+        return {"error": "Provide one or more concept IDs and at least one attribute filter."}
 
     comparisons = []
     for condition in filters:
@@ -290,7 +303,7 @@ async def query_objects(
         else:
             comparisons.append({"attribute": attribute, "operator": operator, "value": value})
 
-    body = {"conceptId": concept_id, "filters": comparisons}
+    body = {"conceptIds": [concept_id.strip() for concept_id in concept_ids], "filters": comparisons}
     if architecture_id is not None:
         body["architectureId"] = architecture_id
     if attributes is not None:

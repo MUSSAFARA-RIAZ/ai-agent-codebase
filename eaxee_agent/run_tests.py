@@ -120,7 +120,8 @@ def summarize_path(items: list, answer: str) -> dict:
     # Names for every id seen, so steps read as names.
     names = {}
     for _, _, output in calls:
-        for record in output.get("items", []) + output.get("start", []):
+        query_records = [r for result in output.get("results", []) for r in result.get("items", [])]
+        for record in output.get("items", []) + output.get("start", []) + query_records:
             names[record.get("id")] = record.get("name")
             for link in record.get("connections") or []:
                 if link.get("object"):
@@ -176,7 +177,8 @@ def step_label(tool: str, arguments: dict, output: dict, names: dict) -> str:
         return "all " + (", ".join(concepts) if arguments.get("concept_id") else (arguments.get("kind") or "objects"))
     if tool == "query_objects":
         conditions = "; ".join(f"{f.get('attribute')} {f.get('operator')} {f.get('value')}" for f in arguments.get("filters", []))
-        return f"filter {names.get(arguments.get('concept_id'), arguments.get('concept_id'))} where {conditions}"
+        concepts = ", ".join(r.get("concept") or r.get("conceptId") for r in output.get("results", []))
+        return f"filter {concepts or arguments.get('concept_ids')} where {conditions}"
     if tool == "traverse_objects":
         start = ", ".join(names.get(i, i) for i in arguments.get("start_ids") or [])
         hops = " > ".join(f"{step.get('concept')}{' (repeat)' if step.get('repeat') else ''}"

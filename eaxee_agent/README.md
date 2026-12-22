@@ -56,7 +56,7 @@ Type your question at the `You:` prompt. The agent remembers the earlier questio
 | `list_concepts` | `GET /rest/ai/concepts` | Element and relationship types with optional attribute definitions and allowed connections. |
 | `list_objects` | `GET /rest/ai/objects` | Concrete elements and relationships with optional stored attribute values and links. Without `kind` or a concept ID, both kinds are listed. |
 | `list_architectures` | `GET /rest/ai/architectures` | Architectures and their IDs. Accepts an optional name filter. |
-| `query_objects` | `POST /rest/ai/objects/query` | Objects of one concept that match stored attribute comparisons. Accepts an optional architecture ID and extra attribute names to return. |
+| `query_objects` | `POST /rest/ai/objects/query` | Objects of one or more concepts that match stored attribute comparisons, searched with the same filters and returned per concept. Accepts an optional architecture ID and extra attribute names to return. |
 | `traverse_objects` | `POST /rest/ai/objects/traverse` | Follows a planned path of connections from start objects and returns the objects reached, nearest first, with their paths. |
 
 Use `query_objects` for conditions on stored values, including date ranges and numeric thresholds. Use the field name from the concept's attribute definitions and send dates as `YYYY-MM-DD`. The three GET endpoints return `total` and `items`.
