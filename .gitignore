@@ -5,3 +5,8 @@ __pycache__/
 evals/results/
 build/
 *.egg-info/
+
+# Reference documents kept locally, not in the repository
+docs/EAXEE Metamodel Structure 04May2026 (1).docx
+docs/EAXEE_Metamodel_XML_Structure_AI_Training_Reference.docx
+docs/Functional_Spec.docx.txt
