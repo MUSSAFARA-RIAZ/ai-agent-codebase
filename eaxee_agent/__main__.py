@@ -1,4 +1,4 @@
-"""Terminal chat with the agent: python -m eaxee_agent (settings in eaxee_agent/.env)."""
+"""Terminal chat with the agent: python -m eaxee_agent (settings in .env at the repository root)."""
 import asyncio
 import logging
 

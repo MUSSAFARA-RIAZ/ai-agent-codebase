@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# The terminal chat and the test run read eaxee_agent/.env; the messenger reads its own settings.
+# The terminal chat and the test run read .env at the repository root; the messenger reads its own settings.
 cli = ["python-dotenv>=1.0,<2"]
 
 [tool.setuptools]

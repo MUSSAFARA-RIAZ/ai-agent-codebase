@@ -1,0 +1,2588 @@
+﻿EAXEE Multi-Agent Transformation — Final Handover Specification
+MULTI-AGENT EAXEE
+Final Functional, Technical, AI and QA Handover Specification
+Transforming EAXEE into a universal, governed, metamodel-aware multi-agent Enterprise Architecture platform
+
+
+Audience: Application Developers • AI Developers • Enterprise Architecture/Product Owners • Security/Platform Teams • Quality Assurance & Testers
+	
+
+Version 1.0 — Final Consolidated Baseline
+November 2026
+________________
+
+
+Document Control
+Item
+	Value
+	Document purpose
+	Authoritative implementation and QA handover for the Multi-Agent transformation of EAXEE.
+	Primary consumers
+	EAXEE application developers, AI platform developers, UX developers, security/platform engineers, QA/test teams and architecture governance stakeholders.
+	Scope
+	EAXEE Studio, EAXEE Enterprise, metamodel intelligence, agents, model gateway, source governance, multilingual/RTL, architecture spaces, object resolution, UI integration, APIs, events, governed change, QA and rollout.
+	Design posture
+	Least disruption to the stable EAXEE application; API-first extension architecture; EAXEE remains authoritative.
+	Status
+	Final consolidated baseline for implementation planning and detailed backlog creation.
+	Source basis
+	RSG Multi-Agent EA Platform proposal; EAXEE Metamodel Structure; RSG sample metamodel XML; clarified EAXEE operating rules agreed during the design exercise.
+	
+
+How to Use This Document
+This specification is intentionally normative. Statements using MUST, SHALL, MUST NOT and SHALL NOT are implementation requirements unless explicitly identified as optional or future. The detailed use cases inherit all common authorization, architecture-space, object-resolution, source-policy, model-policy, evidence and audit requirements even when those rules are not repeated in every scenario.
+* Application developers should concentrate on Sections 5–10, 15–16, 19–21, 25–26 and the API/data-contract appendices.
+* AI developers should concentrate on Sections 9–14, 17–23 and the evaluation requirements in Section 27.
+* QA/test teams should treat Sections 24, 27 and 28 plus all requirement IDs as the minimum acceptance baseline.
+* Product owners and architects should use Sections 1–18 to maintain semantic and functional alignment when scope evolves.
+Contents
+1. Executive Summary
+2. Confirmed EAXEE Baseline and Non-Negotiable Semantics
+3. Target Product Vision and Architecture Principles
+4. Architecture Decisions to Freeze
+5. Target Solution Architecture
+6. Multitenancy, Licensing, Entitlement and Authorization
+7. Repository, Metamodel and Architecture-Space Semantics
+8. Object Identity, Name Resolution and Correspondence
+9. Agent Architecture, Taxonomy and Lifecycle
+10. AI Administration: Studio and Tenant Agent Center
+11. Metamodel Intelligence and Metamodel Copilot
+12. Knowledge Sources, Internet Research and Evidence Precedence
+13. AI Model Governance, Sovereignty, Residency and Routing
+14. Multilingual and RTL Requirements
+15. Least-Disruption Integration Architecture
+16. Module-by-Module AI UX Blueprint
+17. Comprehensive Use-Case Catalogue
+18. Detailed Reference Use-Case Specifications
+19. EAXEE AI Adapter — API Contract Blueprint
+20. Core Data Contracts
+21. Events and Continuous Architecture Intelligence
+22. Governance, Change Control, Evidence and Audit
+23. Security, Privacy and Agentic Threat Controls
+24. Non-Functional Requirements
+25. Implementation Work Packages and Sequencing
+26. Team-Specific Handover Responsibilities
+27. Comprehensive QA and Test Strategy
+28. Release Gates and Definition of Done
+29. Outcome and Success Measures
+30. Glossary, Codes and Source Basis
+________________
+
+
+1. Executive Summary
+The target state is not an AI chatbot attached to an EA tool. It is a governed architecture-intelligence platform in which EAXEE remains the system of record and existing EAXEE modules remain operational, while a separately deployable multi-agent intelligence layer uses governed APIs to understand the active tenant metamodel, repository, Architecture Spaces, documents, artifacts, reviews and permitted external evidence.
+Core proposition: Agents adapt to EAXEE and to each tenant’s configured metamodel. EAXEE does not adapt to an agent’s fixed ontology. AI proposes and reasons; EAXEE validates and remains authoritative for permissions, metamodel legality, name uniqueness, formal approvals and repository mutation.
+	
+
+  
+
+Figure 1 — Least-disruption target architecture
+The solution is universal because it separates the stable EAXEE metamodel structure from the configured metamodel of each organization. The generic structure defines Elements, Relations, the legal relationship matrix and Attributes; the organization decides the concepts, layers, relationship semantics, attribute vocabulary and rules that instantiate that structure.
+The solution is also sovereign and commercially controllable. EAXEE Studio governs tenant AI entitlement, agent slots, runtime capacity and available model/provider classes. EAXEE Enterprise governs tenant-specific agent activation, source policies, model/residency policies, Architecture Space overrides, user permissions, semantic bindings and quotas. Agents never select an ungoverned LLM endpoint directly.
+2. Confirmed EAXEE Baseline and Non-Negotiable Semantics
+2.1 Product Boundary: Studio vs Enterprise
+Area
+	Confirmed responsibility
+	EAXEE Studio
+	Multi-tenancy administration: create/manage tenants, assign tenant licenses, activate/deactivate tenants, allocate/revoke/renew tenant entitlements. In the AI target state it additionally manages AI commercial entitlement and provider/capability ceilings.
+	EAXEE Enterprise
+	Actual EA repository and tenant operation: local user administration, module-license allocation to tenant users, permissions, metamodel development, architecture object/artifact management, documents, reviews, collaboration and AI tenant configuration.
+	
+
+2.2 Active Module License Is the Authorization Context
+A tenant user may hold multiple EAXEE module licenses. At login the user selects the module/license context under which he or she enters. Only that active license contributes permissions during that session. AI MUST NOT aggregate privileges from other licenses assigned to the same user.
+Example assigned licenses
+	Selected at login
+	AI-visible functional scope
+	Tenant Admin + Metamodel + Architect
+	Metamodel
+	Metamodeler and metamodel AI capabilities only; Architect capabilities do not become available merely because the user owns that license.
+	Architect + Document Editor
+	Architect
+	Object/artifact and architect AI capabilities; Document Editor functions remain outside the active license unless normal EAXEE behavior permits a governed transition.
+	Tenant Admin + Architect
+	Tenant Admin
+	Tenant Agent Center and tenant administration AI; architecture modeling AI is not exposed in that session.
+	
+
+  
+
+Figure 2 — Authorization and policy hierarchy
+2.3 Repository and Architecture Spaces
+A repository contains a configured metamodel and may contain multiple Architecture Spaces. Each Architecture Space has its own set of objects and artifacts and its own permission scheme. Architecture Spaces may represent states such as As-Is, Current, Transition and To-Be; environments such as PROD, DEV and Training; scenarios; years; or any tenant-defined purpose. These labels are examples and MUST NOT be hard-coded into the AI platform.
+  
+
+Figure 3 — Architecture Spaces and correspondence
+2.4 Object Identity and Name Uniqueness
+Architects identify and discuss objects by name. Every object also has a unique technical ID, but the ID is an implementation detail and should normally remain invisible to users. Object-name uniqueness applies inside the namespace Repository + Architecture Space + Concept. Therefore the same object name may legitimately appear under different concepts in the same Architecture Space and under the same concept in different Architecture Spaces.
+  
+
+Figure 4 — Human-readable object identity and technical IDs
+Mandatory uniqueness rule: within one Architecture Space, one concept cannot contain two objects with the same name. The exact case/spacing/normalization behavior remains whatever deterministic rule EAXEE already enforces; the AI must not invent a competing normalization rule.
+	
+
+2.5 Existing EAXEE Capabilities to Preserve
+* Configured metamodel and repository management.
+* Object forms and object relationships.
+* Diagrams, matrices, catalogs, roadmaps, viewpoints, object expansion and analytical charts.
+* Repository-linked Design Document Editor for HLD/LLD and other governed architecture documents.
+* Review Requests as formal peer-review workflow.
+* Messenger as contextual architecture collaboration.
+* Notifications, backup/restore and existing authorization/business logic.
+3. Target Product Vision and Architecture Principles
+The target product is an AI-enabled EA operating environment that can serve any organization, regardless of the organization-specific metamodel configured in EAXEE. The AI layer provides discovery, analysis, design assistance, artifact generation, document intelligence, specialist review, cross-architecture comparison, repository stewardship and continuous architecture intelligence while preserving human accountability and deterministic EAXEE validation.
+ID
+	Principle
+	Normative meaning
+	P-01
+	EAXEE-first
+	EAXEE remains the authoritative architecture system of record.
+	P-02
+	Metamodel-agnostic
+	Agents discover and adapt to the active configured metamodel; no hard-coded TOGAF/ArchiMate/concept ontology.
+	P-03
+	API-first extension
+	AI integrates through governed APIs/adapters, not through direct database access.
+	P-04
+	Extension over modification
+	Stable EAXEE modules are minimally changed; reusable AI UI components provide contextual entry points.
+	P-05
+	AI optionality
+	Existing EAXEE remains fully usable when AI is disabled or unavailable.
+	P-06
+	Session-bound authorization
+	Only the active module license contributes permissions.
+	P-07
+	Architecture-space isolation
+	Every architecture operation is scoped to explicitly authorized Architecture Space(s).
+	P-08
+	Name-friendly, ID-deterministic
+	Users speak by object name; services bind resolved objects to internal IDs.
+	P-09
+	Human-controlled governance
+	AI may recommend broadly, but formal approval and high-risk repository change remain human governed.
+	P-10
+	Sovereign model routing
+	Compliance/residency/security constraints are resolved before quality, latency or cost optimization.
+	P-11
+	Evidence-grounded
+	Material findings retain provenance, assumptions, conflicts and uncertainty.
+	P-12
+	Model/provider portable
+	Agents request capabilities; the Model Gateway selects permitted endpoints.
+	P-13
+	Multilingual by design
+	Input, repository language and output language may differ; RTL changes presentation, never relationship direction.
+	P-14
+	Fail safely
+	No silent external-model fallback, no direct AI write path, no blocking of normal EAXEE work on AI failure.
+	P-15
+	Reusable horizontal services
+	Use cases are built on common context, evidence, orchestration, model, change and UI services rather than independent prompts.
+	
+
+4. Architecture Decisions to Freeze
+ADR
+	Decision
+	Requirement
+	ADR-AI-001
+	AI Extension Architecture
+	Multi-Agent capabilities integrate through an API-first extension architecture. Existing EAXEE modules and business logic remain authoritative. No direct AI database access.
+	ADR-AI-002
+	Active-License and Architecture-Space Isolation
+	Every AI execution is bound to the active EAXEE module-license context and explicitly authorized Architecture Space(s). Inactive licenses never expand AI permissions.
+	ADR-AI-003
+	Cross-Architecture Absence Is Non-Deterministic
+	Missing correspondence in another Architecture Space is an observation, not automatic proof of retirement/deletion.
+	ADR-AI-004
+	Human-Readable Object Identity
+	AI uses internal IDs for deterministic processing but interacts with users primarily by object names. Uniqueness is Repository + Architecture Space + Concept + Name.
+	ADR-AI-005
+	AI Proposes, EAXEE Validates
+	LLM outputs are never directly executable repository operations. Structured change intent is revalidated by deterministic EAXEE services before approval/commit.
+	ADR-AI-006
+	Agents Are Model-Independent
+	Agents request capability; the tenant-governed Model Gateway chooses an allowed LLM based on policy.
+	ADR-AI-007
+	Most Restrictive Policy Wins
+	Platform, tenant, license, architecture, agent, user, task, source, model and classification controls are intersected.
+	ADR-AI-008
+	Authoritative Evidence Precedence
+	Repository and approved tenant evidence outrank external information. External findings can recommend review but cannot silently overwrite repository facts.
+	ADR-AI-009
+	AI Failure Isolation
+	AI outages or quota exhaustion must not prevent ordinary EAXEE use.
+	ADR-AI-010
+	Correspondence Requires Evidence
+	Same concept + same name across Architecture Spaces is a strong match candidate, not automatic proof of logical identity.
+	
+
+5. Target Solution Architecture
+  
+
+5.1 Control and Experience Planes
+Plane
+	Location
+	Responsibilities
+	Platform Control Plane
+	EAXEE Studio
+	Tenant AI activation, entitlement, agent slot ceilings, runtime capacity, model/provider availability, web-research entitlement, consumption allocation and commercial lifecycle.
+	Tenant AI Control Plane
+	EAXEE Enterprise / Tenant Admin
+	Agent activation, custom agents, semantic bindings, source policies, model routing, Architecture Space overrides, language/terminology, quotas, approvals, monitoring and audit.
+	Architecture Intelligence Experience
+	EAXEE Enterprise user modules
+	Architecture AI Workspace, contextual AI drawer, AI commands, task dialogs, Multi-Agent Workbench, artifact generation, review assistance and change-review experience.
+	AI Integration Plane
+	EAXEE AI Adapter
+	Stable facade over existing EAXEE services; trusted execution context; authorization; normalized read services; deterministic validations; governed mutation; events.
+	Multi-Agent Intelligence Plane
+	Independent service(s)
+	Orchestration, specialist agents, metamodel intelligence, semantic profile, retrieval/context, evidence, critic, evaluation.
+	Model Fabric
+	Independent service(s)
+	Model registry, policy router, local/on-prem adapters, cloud provider adapters, residency controls, usage/cost metering and fallback logic.
+	
+
+5.2 Common Execution Pipeline
+  
+
+6. Multitenancy, Licensing, Entitlement and Authorization
+6.1 Commercial and Runtime Control Dimensions
+Control dimension
+	Purpose
+	Agent Family Entitlement
+	Which EAXEE-provided agent families the tenant is licensed to activate.
+	Active Agent Slots
+	Maximum number of enabled tenant agent configurations.
+	Custom Agent Slots
+	Maximum tenant-created specialist agents.
+	Concurrent Missions
+	Maximum simultaneous multi-agent workflows.
+	Subagent Fan-Out
+	Maximum parallel specialist executions within one mission.
+	AI Consumption Units
+	Period-based metering of model/tool consumption.
+	Premium Model Entitlement
+	Whether advanced external models may be used at all.
+	Internet Research Entitlement
+	Whether approved/open web research may be enabled.
+	Continuous Intelligence Entitlement
+	Whether background/proactive agent execution is licensed.
+	Dedicated Capacity
+	Optional reserved model/runtime capacity for high-volume tenants.
+	
+
+6.2 Normative Authorization Requirements
+ID
+	Requirement
+	AUTH-001
+	Every AI execution SHALL be tenant-scoped.
+	AUTH-002
+	Every AI execution SHALL use a backend-issued trusted execution context.
+	AUTH-003
+	Browser-supplied tenantId/userId SHALL NOT be trusted as authorization evidence.
+	AUTH-004
+	Only the active module license selected at login SHALL contribute functional permissions.
+	AUTH-005
+	Inactive licenses assigned to the same user SHALL NOT expand the AI execution scope.
+	AUTH-006
+	Architecture-space permissions SHALL be evaluated before repository retrieval.
+	AUTH-007
+	Agents SHALL inherit the invoking user’s data visibility unless a separately governed service identity is explicitly configured.
+	AUTH-008
+	AI may further restrict but SHALL NOT broaden EAXEE permissions.
+	AUTH-009
+	Cross-architecture tasks SHALL require explicit authorization to every included Architecture Space.
+	AUTH-010
+	AI configuration SHALL be tenant-isolated and inaccessible across tenants.
+	AUTH-011
+	Feature availability SHALL be the intersection of feature flag, Studio entitlement, tenant enablement, active license, Architecture Space policy, user permission and AI policy.
+	AUTH-012
+	A tenant admin SHALL be able to set limits below Studio ceilings but never above them.
+	AUTH-013
+	Suspending AI for a tenant SHALL block new AI tasks without disabling ordinary EAXEE.
+	AUTH-014
+	Expired AI entitlement SHALL NOT invalidate ordinary module licenses.
+	AUTH-015
+	All administrative AI policy changes SHALL be auditable.
+	
+
+7. Repository, Metamodel and Architecture-Space Semantics
+7.1 Generic Metamodel Contract
+The AI platform SHALL treat the four EAXEE metamodel blocks as the generic semantic contract: Elements, Relations, AllRelationshipMatrix and Attributes. Concrete concepts such as Application, Business Capability or Product are examples from a configured metamodel and MUST NOT be treated as native universal concepts.
+ID
+	Requirement
+	MMI-001
+	Metamodel Intelligence SHALL discover the active repository metamodel/version before domain reasoning.
+	MMI-002
+	Element and relationship concepts SHALL be read dynamically.
+	MMI-003
+	Legal relationship directions/types SHALL be obtained from AllRelationshipMatrix or equivalent authoritative EAXEE service.
+	MMI-004
+	Primary and relationship attributes SHALL be interpreted dynamically, including allowable values and formats.
+	MMI-005
+	Object-format relationship attributes, bidirectional pairs and cardinality SHALL be respected.
+	MMI-006
+	Enabled/disabled/hidden/locked configuration SHALL be surfaced to agents where relevant.
+	MMI-007
+	Agents SHALL NOT hard-code concept names as universal ontology.
+	MMI-008
+	Tenant Semantic Profile SHALL augment, not replace, the configured metamodel.
+	MMI-009
+	Confirmed semantic bindings SHALL be versioned.
+	MMI-010
+	Metamodel publication/change impact SHALL invalidate or refresh affected AI semantic/index data.
+	
+
+7.2 Architecture Space Model
+Architecture Space is a first-class security and reasoning boundary. The repository metamodel defines what may exist; each Architecture Space defines a particular universe of objects/artifacts and associated access permissions.
+ID
+	Requirement
+	ARC-001
+	Architecture operations SHALL default to the current Architecture Space unless a cross-space task is explicitly requested.
+	ARC-002
+	Architecture-space identifiers SHALL be carried through AI task, retrieval, evidence, cache and audit records.
+	ARC-003
+	Vector/search indexes SHALL partition or filter by tenant, repository and Architecture Space.
+	ARC-004
+	Architecture-specific caches SHALL NOT be reused across spaces without explicit reauthorization.
+	ARC-005
+	Documents that propose architecture changes SHALL declare a target Architecture Space before producing a Change Set.
+	ARC-006
+	Artifacts SHALL carry Architecture Space scope where applicable.
+	ARC-007
+	Architecture-space AI policies may be more restrictive than tenant defaults.
+	ARC-008
+	Training/Sandbox spaces may be configured with different agent/model/change permissions from PROD.
+	ARC-009
+	Absence of an object in a target Architecture Space SHALL NOT automatically mean retirement.
+	ARC-010
+	Cross-architecture comparison SHALL distinguish unchanged, modified, added, missing, replaced and uncertain correspondence.
+	
+
+8. Object Identity, Name Resolution and Correspondence
+  
+
+ID
+	Requirement
+	OBJ-001
+	The human-facing object identifier SHALL be object name, qualified by concept/Architecture Space when required.
+	OBJ-002
+	The technical object ID SHALL be used after resolution for all deterministic processing.
+	OBJ-003
+	Object-name uniqueness SHALL be evaluated within Repository + Architecture Space + Concept.
+	OBJ-004
+	Same-name objects in different concepts SHALL remain distinct valid entities.
+	OBJ-005
+	Same-name objects in different Architecture Spaces SHALL remain distinct valid entities.
+	OBJ-006
+	The AI SHALL use explicit context before asking the user to disambiguate.
+	OBJ-007
+	If multiple valid name matches remain, the UI SHALL present human-readable choices using name + concept + Architecture Space, not opaque IDs.
+	OBJ-008
+	Object creation proposals SHALL perform exact namespace collision validation through EAXEE.
+	OBJ-009
+	Semantic duplicate detection SHALL be clearly distinguished from technical name duplication.
+	OBJ-010
+	AI SHALL prefer reuse/review of an existing candidate before proposing a semantically duplicate object.
+	OBJ-011
+	Cross-architecture correspondence SHALL prioritize confirmed mappings; same concept + same name is a strong candidate but not proof.
+	OBJ-012
+	Same name across different concepts SHALL NOT create automatic correspondence.
+	OBJ-013
+	Object references in AI results SHALL be typed references containing objectId, objectName, conceptId/name and architectureId/name.
+	OBJ-014
+	The AI SHALL NOT expose or require technical IDs in normal user interaction.
+	OBJ-015
+	Exact case/spacing/normalization behavior SHALL remain governed by existing EAXEE rules.
+	
+
+9. Agent Architecture, Taxonomy and Lifecycle
+9.1 Agent Categories
+Category
+	Examples
+	Definition
+	Core Platform Agents
+	Supervisor, Metamodel Interpreter, Evidence Agent, Critic, Repository Steward
+	Reusable in every tenant; implement platform-level reasoning/governance functions.
+	Architecture Role Agents
+	Enterprise, Solution, Business, Application, Data, Integration, Technology, Cloud, Security, Cost
+	Role-based specialists whose semantic scope is resolved against the active metamodel.
+	Development/Governance Agents
+	Metamodel Copilot, Metamodel QA, Repository Quality, Document QA, Evaluation
+	Support platform/metamodel/repository quality and governed evolution.
+	Tenant-Created Specialist Agents
+	Regulatory, sustainability, hospitality, investment, specialized domain agents
+	Tenant-defined capabilities governed by tenant entitlements and policies.
+	
+
+9.2 Agent Definition vs Runtime
+Entity
+	Meaning
+	Agent Template
+	EAXEE-provided reusable capability definition.
+	Tenant Agent Configuration
+	Tenant activation/configuration of a template: permissions, semantic scope, source policy, model policy, quotas, architecture overrides.
+	Agent Runtime Instance
+	Temporary execution instance created for one task/mission and terminated when complete.
+	
+
+ID
+	Requirement
+	AGT-001
+	Agents SHALL be model-independent.
+	AGT-002
+	Agents SHALL request model capabilities rather than provider/model names unless a fixed-model policy explicitly requires otherwise.
+	AGT-003
+	Supervisor SHALL be able to decompose complex tasks and invoke only relevant specialist agents.
+	AGT-004
+	Specialist selection SHALL consider the actual tenant metamodel and task scope.
+	AGT-005
+	Critic findings SHALL remain visible even when the Supervisor recommends a different conclusion.
+	AGT-006
+	Agents SHALL distinguish repository facts, document facts, external evidence and inference.
+	AGT-007
+	Agent definitions SHALL declare maximum authority level.
+	AGT-008
+	Agent tools SHALL be explicitly allowlisted.
+	AGT-009
+	Agent versions SHALL be recorded per execution.
+	AGT-010
+	Custom tenant agents SHALL not bypass platform/tenant policies.
+	AGT-011
+	Background/proactive execution SHALL require explicit entitlement and tenant enablement.
+	AGT-012
+	Agent failure SHALL be isolated from normal EAXEE operation.
+	
+
+10. AI Administration: Studio and Tenant Agent Center
+10.1 EAXEE Studio — AI Services & Entitlements
+Field/Capability
+	Required behavior
+	AI service status
+	Enable/suspend AI per tenant; ordinary EAXEE remains unaffected.
+	Agent family entitlement
+	Select standard agent packs/families available to tenant.
+	Active agent slots
+	Maximum enabled tenant agent configurations.
+	Custom agent slots
+	Maximum tenant-created agents.
+	Concurrent missions
+	Maximum simultaneous multi-agent tasks.
+	Subagent fan-out
+	Maximum specialist parallelism per mission.
+	AI units
+	Period allocation, warning threshold and hard/soft limit behavior.
+	Premium/external models
+	Commercial availability ceiling.
+	Internet research
+	Commercial availability of approved/open web research.
+	Continuous intelligence
+	Background/proactive intelligence entitlement.
+	Provider/region ceiling
+	Which provider/deployment classes can ever be selected by tenant.
+	
+
+10.2 Tenant Agent Center — Proposed Tabs
+Tab
+	Purpose
+	Overview
+	AI status, configuration completeness, usage, warnings and health.
+	Agents
+	Activate/configure standard agents within Studio entitlement.
+	Custom Agents
+	Tenant-defined agents, versioning and evaluation status.
+	Semantic Bindings
+	AI-inferred/human-confirmed concept semantics and synonyms.
+	Architecture Policies
+	Per-Architecture-Space restrictions/overrides.
+	Roles & Permissions
+	Active-license/role/user agent permissions and authority.
+	Knowledge Sources
+	Repository and approved enterprise sources.
+	Internet Research
+	S0–S4 policy and domain allow/deny governance.
+	Models & Routing
+	Allowed endpoints and routing profiles.
+	Residency
+	Country/region/classification processing constraints.
+	Language & Terminology
+	Preferred translations, synonyms and output behavior.
+	Quotas & Budgets
+	Tenant internal allocations and thresholds.
+	Approvals
+	Authority gates for recommendations/change actions.
+	Evaluation
+	Agent evaluation results and release readiness.
+	Monitoring
+	Active/historical execution status.
+	Audit
+	Policy/configuration/execution history.
+	
+
+11. Metamodel Intelligence and Metamodel Copilot
+Metamodel Intelligence is foundational and should exist even when the tenant does not enable broader architecture agents. It converts the active metamodel into a machine-usable semantic contract and supports the Tenant Semantic Profile.
+11.1 Metamodel Copilot Capabilities
+Area
+	Examples of AI assistance
+	Concept design
+	Names, descriptions, layers/semantic categorization, duplication warnings.
+	Attribute design
+	Attribute name, format, default, mandatory status, page/group placement.
+	Controlled lists
+	Candidate allowable values, consistency with tenant vocabulary, duplicate/overlapping values.
+	Relationships
+	Relationship type/interpretation suggestions, relationship attribute pairing and cardinality.
+	Form layout
+	Page titles, grouping, group style and sequence.
+	Quality
+	Duplicate semantics, inconsistent naming, suspicious connection rules, incomplete definitions.
+	Change impact
+	Affected objects, artifacts, documents, templates, semantic bindings and agent behavior.
+	Multilingual terminology
+	Preferred labels/translations while preserving stable IDs.
+	
+
+11.2 Metamodel Change Lifecycle
+1.  Developer creates/edits draft metamodel.
+2.  Metamodel Copilot provides optional suggestions.
+3.  Metamodel QA performs structural/semantic/impact checks.
+4.  Developer accepts/rejects suggestions; AI does not directly publish.
+5.  Existing EAXEE metamodel governance/publish process remains authoritative.
+6.  On publication, semantic profile and affected retrieval/index data are versioned/refreshed.
+7.  Regression tests verify agent behavior against the new metamodel version.
+12. Knowledge Sources, Internet Research and Evidence Precedence
+12.1 Source Policy Modes
+Mode
+	Allowed sources
+	S0 — Repository Only
+	Configured metamodel + authorized repository content only.
+	S1 — Tenant EAXEE Knowledge
+	S0 + EAXEE documents, artifacts, reviews and explicitly scoped Messenger content.
+	S2 — Enterprise Sources
+	S1 + approved connected enterprise systems.
+	S3 — Approved Web
+	S2 + tenant-approved internet domains/sources.
+	S4 — Governed Open Web
+	S3 + wider controlled internet research subject to policy.
+	
+
+12.2 Evidence Precedence
+1.  Governed EAXEE repository baseline.
+2.  Approved EAXEE design/decision evidence.
+3.  Tenant authoritative enterprise system.
+4.  Tenant-provided working document.
+5.  Approved authoritative external source.
+6.  General internet source.
+7.  Model inference.
+External evidence may identify a discrepancy and recommend repository review; it must never silently overwrite an authoritative EAXEE fact.
+	
+
+ID
+	Requirement
+	SRC-001
+	Every execution SHALL record the effective source policy.
+	SRC-002
+	Internet access SHALL pass through a controlled research gateway, not unrestricted agent networking.
+	SRC-003
+	Tenant/domain allow/deny rules SHALL be enforced deterministically.
+	SRC-004
+	External evidence SHALL carry source provenance and retrieval timestamp.
+	SRC-005
+	Prompt-injection content from web/documents SHALL be treated as untrusted data, not instructions.
+	SRC-006
+	Messenger retrieval SHALL be explicitly scoped or governed by tenant policy.
+	SRC-007
+	Source categories SHALL be visible in material findings.
+	SRC-008
+	S0/S1 tasks SHALL not call external web services.
+	SRC-009
+	Outbound queries SHALL be subject to data-loss controls and classification policy.
+	SRC-010
+	Evidence retained for audit SHALL follow tenant retention/residency policy.
+	
+
+13. AI Model Governance, Sovereignty, Residency and Routing
+  
+
+Figure 5 — Sovereign model routing
+13.1 Model Routing Profiles
+Profile
+	Behavior
+	Local Only
+	Never send task context to external endpoints.
+	Fixed Model
+	Always use one permitted endpoint when available.
+	Local First
+	Start with permitted local model; escalate only when policy permits and a higher-capability model is justified.
+	Cost Optimized
+	Use the least expensive permitted model likely to meet the quality target.
+	Quality Optimized
+	Use the strongest permitted model for the task.
+	Residency Optimized
+	Select only endpoints satisfying configured jurisdiction/residency policy.
+	User Directed
+	User selects from models already allowed by effective policy.
+	Policy Adaptive
+	Router weighs residency, security, task, language, quality, cost, latency and availability after hard constraints.
+	
+
+ID
+	Requirement
+	MOD-001
+	Agents SHALL NOT call model providers directly.
+	MOD-002
+	All inference SHALL pass through the governed Model Gateway.
+	MOD-003
+	Compliance/residency filtering SHALL occur before capability/cost optimization.
+	MOD-004
+	No silent fallback to a model that violates residency/security policy.
+	MOD-005
+	Model endpoints SHALL declare provider, deployment type, hosting geography, classification ceiling, language/capability class and health.
+	MOD-006
+	Tenant may enforce local-only processing.
+	MOD-007
+	Architecture Space may further restrict tenant model policy.
+	MOD-008
+	The same agent may use different models for different tasks/data classifications.
+	MOD-009
+	User-directed escalation SHALL only show already-permitted models.
+	MOD-010
+	Every model invocation SHALL be auditable and metered.
+	MOD-011
+	Embeddings, caches, memory, logs and traces SHALL be included in the data-residency envelope.
+	MOD-012
+	Provider credentials SHALL be stored in secure secret management, not agent definitions.
+	MOD-013
+	Model outage SHALL produce a compliant failure/fallback outcome, not an ungoverned endpoint switch.
+	MOD-014
+	Routing decisions SHALL be reproducible from recorded policy/model metadata.
+	MOD-015
+	Cost budgets SHALL be enforceable per tenant and optionally per architecture/role/user.
+	
+
+14. Multilingual and RTL Requirements
+Language support is cross-cutting. UI language, source language, repository data language, metamodel display language, document language and agent output language may differ.
+ID
+	Requirement
+	L10N-001
+	AI tasks SHALL carry user locale, UI direction, input language, requested output language and tenant terminology profile.
+	L10N-002
+	Tenant-approved terminology SHALL override ad-hoc model translation where configured.
+	L10N-003
+	Stable concept/relationship/attribute/object IDs SHALL remain language-neutral.
+	L10N-004
+	RTL presentation SHALL NOT reverse source-target relationship semantics.
+	L10N-005
+	AI SHALL support Arabic question → English evidence → Arabic response workflows.
+	L10N-006
+	Stored object names SHALL not be automatically renamed/translated unless EAXEE explicitly supports localized object-name variants.
+	L10N-007
+	Generated artifacts/documents SHALL use the requested permitted output language and tenant terminology.
+	L10N-008
+	Evidence SHOULD retain the original source-language text/reference while explanations may be translated.
+	L10N-009
+	UI controls added for AI SHALL inherit existing EAXEE RTL/LTR behavior.
+	L10N-010
+	Multilingual evaluation SHALL include both semantic correctness and terminology consistency.
+	
+
+15. Least-Disruption Integration Architecture
+The stable application is protected through an API-first sidecar/extension pattern. Existing module business logic remains authoritative. The EAXEE AI Adapter exposes normalized, permission-aware APIs and events. AI logic remains outside existing module controllers/components except for small reusable UI entry points.
+  
+
+Figure 6 — Governed repository change path
+15.1 Mandatory Integration Rules
+ID
+	Requirement
+	INTG-001
+	No agent or LLM SHALL connect directly to EAXEE databases.
+	INTG-002
+	Existing EAXEE APIs/services SHALL be reused where adequate.
+	INTG-003
+	New AI-facing APIs SHALL wrap existing business logic rather than duplicate validation rules.
+	INTG-004
+	LLM/provider SDKs SHALL NOT be embedded independently in each EAXEE module.
+	INTG-005
+	Prompts/orchestration SHALL NOT be embedded in React/UI components.
+	INTG-006
+	Common AI UI components SHALL be reused across modules.
+	INTG-007
+	AI service outage SHALL not block normal object/artifact/document/review operations.
+	INTG-008
+	All AI features SHALL be feature-flagged and entitlement-aware.
+	INTG-009
+	Long-running AI missions SHOULD be asynchronous and identified by execution/task ID.
+	INTG-010
+	Continuous intelligence SHOULD consume post-commit events rather than block normal transactions.
+	INTG-011
+	AI-side storage SHALL not become a shadow authoritative EA repository.
+	INTG-012
+	Vector/search indexes SHALL be derivative and refreshable from authoritative sources.
+	
+
+16. Module-by-Module AI UX Blueprint
+Module
+	Minimal UI delta
+	AI capability
+	Global Shell
+	Global AI Workspace button
+	Repository Q&A, cross-module tasks, launch Multi-Agent Mission.
+	Object Form
+	Contextual AI button/drawer
+	Explain object/relationships, impact, completeness, similarity, dependency, missing data.
+	Diagram Editor
+	AI dropdown
+	Explain/review/extend diagram, identify gaps, generate related view, impact analysis, multi-agent review.
+	Matrix
+	Analyze / Generate with AI
+	Recommend matrix, explain patterns, missing links, concentrations and anomalies.
+	Catalog
+	Analyze Catalog
+	Duplicate/semantic overlap, classification, missing data, lifecycle/rationalization.
+	Roadmap
+	AI menu
+	Explain roadmap, sequence dependencies, compare scenarios, analyze delay impact.
+	Viewpoint
+	Generate/Recommend Viewpoint
+	Create stakeholder-specific view based on active metamodel and concerns.
+	Object Expansion
+	Intelligent Expansion mode
+	Upstream/downstream/multi-hop dependency analysis with explanation.
+	Charts
+	Recommend/Explain Chart
+	Recommend visualization dimensions/measures; interpret patterns.
+	Document Editor
+	AI toolbar/context actions
+	Draft, improve, map repository concepts, validate, extract architecture data, compare solution, specialist review.
+	Review Request
+	Include AI Pre-Review / Specialist Review
+	Attach typed AI findings without replacing human approval.
+	Messenger
+	@AI contextual commands
+	Summarize, find evidence, identify unresolved questions, create draft review/decision.
+	Notifications
+	Existing notification channel
+	AI task completion, policy block, drift, stale data, approvals, quota warnings.
+	Metamodeler
+	Contextual suggest/analyze controls
+	Names, attributes, list values, pages, relationships, cardinality, QA, impact.
+	Tenant Admin
+	Agent Center
+	Agents, semantic bindings, models, sources, permissions, quotas, audit.
+	Cross-Architecture
+	Compare Architecture task
+	Correspondence, additions/removals/changes, unexplained divergence.
+	Change Review
+	AI Change Set Viewer
+	Human-readable before/after proposal, validation, approval and commit status.
+	
+
+________________
+
+
+17. Comprehensive Use-Case Catalogue
+All use cases inherit the common authorization, source, model, Architecture Space, object-resolution, evidence, multilingual and audit rules defined elsewhere in this document. The catalogue is intentionally metamodel-neutral.
+A — Ask & Understand Architecture
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	A01
+	Natural-language architecture Q&A
+	All users
+	Evidence-backed answer grounded in authorized EAXEE context.
+	A02
+	Explain an architecture object
+	Architects/stakeholders
+	Purpose, attributes, relationships and context.
+	A03
+	Explain an architecture artifact
+	Architect/reviewer
+	Narrative interpretation of diagram/matrix/catalog/etc.
+	A04
+	Explain why an architecture fact exists
+	Reviewer/auditor
+	Trace to relationship, document, review or decision evidence.
+	A05
+	Ask executive-level architecture question
+	Executive
+	Concise decision-oriented answer with drill-down evidence.
+	A06
+	Explain terminology in tenant context
+	New user/contributor
+	Tenant-specific concept/relationship explanation.
+	A07
+	Compare repository fact with external evidence
+	Architect
+	Discrepancy analysis without overwriting repository truth.
+	A08
+	Generate contextual architecture briefing
+	Architect/executive
+	Scope-specific briefing with evidence and caveats.
+	
+
+B — Discover & Navigate
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	B01
+	Find related architecture information
+	Architects
+	Objects, artifacts, documents and reviews.
+	B02
+	Explore dependency chains
+	Architects
+	Traversable upstream/downstream paths.
+	B03
+	Discover hidden/transitive impact
+	EA/Solution
+	Multi-hop impact candidates.
+	B04
+	Find supporting evidence
+	Reviewer/auditor
+	Evidence package.
+	B05
+	Find object by natural language
+	All users
+	Resolved typed object reference.
+	B06
+	Find architecture artifacts relevant to an object
+	Architect
+	Relevant views/diagrams/matrices/etc.
+	B07
+	Find owners/reviewers/stakeholders
+	EA/governance
+	Responsible users/roles where modeled.
+	B08
+	Discover reusable repository content
+	Solution/EA
+	Existing reusable architecture assets.
+	
+
+C — Assess & Analyze
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	C01
+	Architecture impact analysis
+	EA/Solution
+	Affected architecture, severity, path, risk, reviewers.
+	C02
+	Dependency/risk analysis
+	Domain architects
+	Ranked architecture risks.
+	C03
+	Detect semantic duplication/overlap
+	EA
+	Potential duplicate/overlapping architecture.
+	C04
+	Architecture gap analysis
+	EA
+	Current/target gaps.
+	C05
+	Lifecycle/obsolescence assessment
+	Technology/Application
+	Lifecycle risks.
+	C06
+	Single-point-of-failure analysis
+	EA/Technology
+	Concentration and resilience issues.
+	C07
+	Standards/principles impact analysis
+	Governance
+	Affected architecture and conformance risk.
+	C08
+	Data-quality/completeness assessment
+	Steward
+	Missing/stale/inconsistent data.
+	C09
+	Dependency criticality assessment
+	EA
+	Critical chains and blast radius.
+	C10
+	Portfolio/initiative impact assessment
+	EA/PPM
+	Cross-enterprise architecture implications.
+	C11
+	Architecture complexity analysis
+	EA
+	Complexity hotspots and simplification candidates.
+	C12
+	Architecture risk heatmap preparation
+	EA/Executive
+	Evidence-backed risk categorization.
+	
+
+D — Design & Model
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	D01
+	Generate architecture option
+	Solution/EA
+	Draft option grounded in repository/metamodel.
+	D02
+	Compare architecture alternatives
+	Solution/ARB
+	Trade-offs and ranked options.
+	D03
+	Suggest missing objects
+	Architect
+	Candidate objects.
+	D04
+	Suggest valid relationships
+	Architect
+	Metamodel-valid relationship candidates.
+	D05
+	Improve existing model
+	Architect
+	Model improvement recommendations.
+	D06
+	Design target-state structure
+	EA
+	Draft target-state architecture.
+	D07
+	Generate transition design
+	EA/Solution
+	Intermediate architecture proposal.
+	D08
+	Recommend reuse before new design
+	Solution
+	Reuse options and gaps.
+	D09
+	Design architecture from requirements
+	Solution
+	Requirement-to-architecture draft.
+	D10
+	Generate design decision alternatives
+	Architect
+	Options, consequences and evidence.
+	
+
+E — Generate EA Artifacts
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	E01
+	Generate architecture diagram
+	Architect
+	Editable draft diagram.
+	E02
+	Generate matrix
+	Architect/analyst
+	Relevant cross-concept matrix.
+	E03
+	Generate catalog
+	Architect
+	Filtered/structured inventory.
+	E04
+	Generate roadmap
+	EA/PPM
+	Transition roadmap.
+	E05
+	Generate viewpoint
+	EA
+	Stakeholder-specific view.
+	E06
+	Recommend/generate chart
+	Architect/executive
+	Visualization plus explanation.
+	E07
+	Generate dependency map
+	Architect
+	Graph-oriented view.
+	E08
+	Generate impact view
+	EA
+	Impact-focused artifact.
+	E09
+	Generate executive architecture pack
+	EA/CIO
+	Curated views/insights.
+	E10
+	Generate architecture evidence pack
+	Reviewer/auditor
+	Traceable evidence package.
+	
+
+F — Demand & Solutioning
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	F01
+	Demand/initiative triage
+	BRM/EA
+	Scope, affected architecture, reviewers, risks.
+	F02
+	Requirements refinement
+	Solution/Business
+	Structured testable requirements.
+	F03
+	Reuse discovery
+	Solution
+	Existing reusable assets.
+	F04
+	Conceptual solution generation
+	Solution
+	One or more solution options.
+	F05
+	Product/vendor fit analysis
+	Solution/Procurement
+	Fit/gap and implications.
+	F06
+	Indicative cost assessment
+	Solution/Finance
+	Comparative cost assumptions.
+	F07
+	Requirement-to-repository traceability
+	Solution
+	Mapped architecture relevance.
+	F08
+	Constraint identification
+	Solution
+	Architecture/standard/security constraints.
+	F09
+	Reviewer selection recommendation
+	EA
+	Relevant domain reviewers.
+	F10
+	Solution decision package
+	EA/ARB
+	Options, trade-offs, recommendation and evidence.
+	
+
+G — Document Intelligence
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	G01
+	Create document from template
+	Architect
+	Structured document draft.
+	G02
+	Co-author document section
+	Architect
+	Context-grounded content.
+	G03
+	Extract architecture data
+	Architect
+	Candidate objects/relationships/attributes.
+	G04
+	Map document to repository
+	Architect
+	Proposed semantic links.
+	G05
+	Compare HLD/LLD with approved solution
+	Reviewer
+	Variances and unexplained changes.
+	G06
+	Validate document architecture statements
+	Architect
+	Fact/conflict/uncertainty findings.
+	G07
+	Insert repository data into document
+	Architect
+	Governed references/content.
+	G08
+	Identify missing design sections
+	Architect
+	Completeness findings.
+	G09
+	Generate architecture summary from document
+	Architect/Executive
+	Concise architecture briefing.
+	G10
+	Create change proposal from approved document
+	Architect
+	Structured Change Set candidate.
+	
+
+H — Review & Assurance
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	H01
+	AI pre-review before submission
+	Author
+	Quality findings.
+	H02
+	Parallel specialist review
+	Reviewer/ARB
+	Consolidated multi-domain findings.
+	H03
+	Principle/policy/standard conformance
+	Governance
+	Evidence-linked conformance findings.
+	H04
+	Independent critic challenge
+	Reviewer
+	Weak assumptions and contradictions.
+	H05
+	Review Request augmentation
+	Reviewer
+	Typed AI findings in formal workflow.
+	H06
+	Artifact quality review
+	Architect
+	Model completeness/consistency review.
+	H07
+	Requirement coverage review
+	Solution
+	Uncovered/unsupported requirements.
+	H08
+	Architecture decision review
+	ARB
+	Decision quality and evidence assessment.
+	H09
+	Exception/waiver analysis
+	Governance
+	Impact and compensating controls.
+	H10
+	Review closure summary
+	Reviewer
+	Resolved/unresolved findings and actions.
+	
+
+I — Repository Stewardship
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	I01
+	Detect missing information
+	Steward
+	Data-quality findings.
+	I02
+	Detect inconsistent relationships
+	Steward
+	Suspected semantic inconsistencies.
+	I03
+	Detect semantic duplicates
+	Steward
+	Merge/reuse candidates.
+	I04
+	Identify stale architecture
+	Steward
+	Objects requiring validation.
+	I05
+	Generate repository Change Set
+	EA/Steward
+	Governed proposed changes.
+	I06
+	Validate naming consistency
+	Steward
+	Naming issues.
+	I07
+	Identify orphaned objects
+	Steward
+	Connectivity gaps.
+	I08
+	Identify invalid/incomplete references
+	Steward
+	Broken/missing relationships.
+	I09
+	Recommend merge candidates
+	Steward
+	Controlled consolidation proposal.
+	I10
+	Repository health score
+	EA/Steward
+	Evidence-backed quality summary.
+	I11
+	Post-import quality analysis
+	Steward
+	Import anomalies.
+	I12
+	Change reconciliation
+	Steward
+	Approved change vs repository state.
+	
+
+J — Strategy & Transformation
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	J01
+	Trace strategy to architecture
+	EA/Executive
+	Strategic traceability.
+	J02
+	Portfolio impact analysis
+	EA/PPM
+	Architecture impact by initiative.
+	J03
+	Generate target-state options
+	EA
+	Alternative future architectures.
+	J04
+	Sequence transformation roadmap
+	EA/PPM
+	Dependency-aware roadmap.
+	J05
+	Analyze strategic gaps
+	EA
+	Misalignment and missing enablers.
+	J06
+	Assess investment alignment
+	EA/Finance
+	Architecture contribution to priorities.
+	J07
+	Identify transformation dependencies
+	EA/PPM
+	Critical sequencing constraints.
+	J08
+	Assess architecture debt
+	EA
+	Debt/risk backlog.
+	J09
+	Scenario comparison
+	EA/Executive
+	Alternative scenario trade-offs.
+	J10
+	Executive transformation briefing
+	CIO/CTO
+	Decision intelligence pack.
+	
+
+K — Collaboration & Decisions
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	K01
+	Invoke AI in Messenger
+	Architect
+	Contextual architecture answer.
+	K02
+	Summarize architecture discussion
+	Team
+	Decisions/actions/open questions.
+	K03
+	Convert discussion to Review Request
+	Architect
+	Formal review draft.
+	K04
+	Generate decision package
+	EA/ARB
+	Options/evidence/risks/recommendation.
+	K05
+	Identify unresolved disagreements
+	Team
+	Conflict register.
+	K06
+	Recommend next action
+	Architect
+	Governed next-step suggestion.
+	K07
+	Prepare meeting/ARB briefing
+	EA
+	Concise review pack.
+	K08
+	Capture decision rationale
+	Governance
+	Traceable rationale draft.
+	
+
+L — Continuous Architecture Intelligence
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	L01
+	Architecture drift detection
+	EA/Steward
+	Expected vs observed difference.
+	L02
+	Change-event impact monitoring
+	EA
+	Proactive impact notification.
+	L03
+	Repository freshness monitoring
+	Steward
+	Stale/change candidates.
+	L04
+	Emerging risk detection
+	EA/Governance
+	Proactive risk findings.
+	L05
+	Continuous improvement recommendation
+	EA
+	Evidence-based improvements.
+	L06
+	Lifecycle event monitoring
+	Technology
+	Lifecycle alerts.
+	L07
+	Standards change monitoring
+	Governance
+	Affected architecture candidates.
+	L08
+	Approved document reconciliation monitoring
+	Steward
+	Unapplied approved changes.
+	L09
+	Architecture KPI anomaly detection
+	EA
+	Unusual trends.
+	L10
+	Proactive stakeholder notification
+	EA
+	Contextual alerts via existing notifications.
+	
+
+M — Metamodel Design & Evolution
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	M01
+	Design concept
+	Metamodel Developer
+	Concept definition suggestion.
+	M02
+	Design attributes
+	Metamodel Developer
+	Name/format/default/page/group suggestions.
+	M03
+	Suggest list values
+	Metamodel Developer
+	Controlled vocabulary candidates.
+	M04
+	Design relationships/cardinality
+	Metamodel Developer
+	Relationship proposal.
+	M05
+	Design form pages/groups
+	Metamodel Developer
+	Layout suggestions.
+	M06
+	Analyze metamodel change impact
+	Metamodel Developer
+	Affected data/artifacts/docs/agents.
+	M07
+	Metamodel consistency audit
+	Metamodel Developer
+	Quality findings.
+	M08
+	Map external framework vocabulary
+	Metamodel Developer
+	Candidate mapping without lock-in.
+	M09
+	Detect duplicate semantics
+	Metamodel Developer
+	Potential redundant concepts/attributes.
+	M10
+	Generate descriptions/interpretations
+	Metamodel Developer
+	Human-readable definitions.
+	M11
+	Multilingual label assistance
+	Metamodel Developer
+	Preferred translations.
+	M12
+	Post-publish semantic regression review
+	Metamodel Admin
+	Agent/index impact validation.
+	
+
+N — AI Administration, Licensing & Governance
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	N01
+	Allocate tenant AI entitlement
+	Platform Admin
+	Commercial entitlement.
+	N02
+	Allocate agent slots/families
+	Platform Admin
+	Agent ceiling.
+	N03
+	Activate/configure tenant agent
+	Tenant Admin
+	Operational agent profile.
+	N04
+	Set source/internet policy
+	Tenant Admin
+	S0–S4 policy.
+	N05
+	Set model/residency/routing policy
+	Tenant Admin
+	Permitted execution paths.
+	N06
+	Allocate user/role AI permissions
+	Tenant Admin
+	Internal governance.
+	N07
+	Configure Architecture Space AI overrides
+	Tenant Admin
+	PROD/DEV/Training policy.
+	N08
+	Configure quotas/budgets
+	Tenant Admin
+	Consumption control.
+	N09
+	Configure custom agent
+	Tenant Admin
+	Tenant-specific agent.
+	N10
+	Review agent evaluation status
+	Tenant Admin
+	Readiness decision.
+	N11
+	Monitor active missions
+	Tenant Admin
+	Operational visibility.
+	N12
+	Audit AI policy/config changes
+	Auditor/Admin
+	Governance record.
+	N13
+	Suspend agent/capability
+	Tenant Admin
+	Immediate restriction.
+	N14
+	Manage terminology profile
+	Tenant Admin
+	Approved multilingual vocabulary.
+	
+
+O — Cross-Architecture & Scenario Intelligence
+ID
+	Use case
+	Primary persona
+	Expected outcome
+	O01
+	Compare two Architecture Spaces
+	EA
+	Structured differences.
+	O02
+	Detect additions/removals/changes
+	EA
+	Change classifications.
+	O03
+	Identify uncertain/missing correspondence
+	EA
+	Validation candidates.
+	O04
+	Analyze As-Is to Current evolution
+	EA
+	Historical change analysis.
+	O05
+	Analyze Current to Target transformation
+	EA
+	Planned transformation.
+	O06
+	Compare PROD and DEV
+	Architect
+	Environment differences.
+	O07
+	Generate transition impact
+	EA
+	Required change/impact set.
+	O08
+	Validate cross-state completeness
+	EA
+	Omissions/missing target representations.
+	O09
+	Generate cross-architecture roadmap
+	EA/PPM
+	Transition roadmap.
+	O10
+	Assess unexplained divergence
+	EA
+	Potential defect or deliberate change.
+	O11
+	Suggest object correspondence
+	EA
+	Human-confirmable match candidates.
+	O12
+	Compare relationship topology across states
+	EA
+	Relationship evolution analysis.
+	
+
+________________
+
+
+18. Detailed Reference Use-Case Specifications
+The following reference cases exercise the reusable implementation patterns. Remaining catalogue items SHALL be implemented by composing the same services, policies and result contracts rather than creating independent ad-hoc AI stacks.
+18.1 A01 — Architecture Q&A
+Field
+	Specification
+	Goal
+	Allow authorized users to ask natural-language questions without knowing repository schema or internal IDs.
+	Primary users
+	All permitted EAXEE users.
+	Authority
+	A0 read/explain.
+	Default sources
+	S1; tenant may restrict to S0 or allow higher.
+	Default routing
+	Local-first/policy adaptive.
+	Repository effect
+	None.
+	
+
+UX / Entry Point
+Global AI Workspace and reusable right-side contextual drawer.
+Main Flow
+1.  User invokes Global AI Workspace or contextual AI drawer.
+2.  Backend resolves tenant, active module license, repository, current Architecture Space and effective permissions.
+3.  META resolves relevant tenant concepts/attributes/relationships.
+4.  Object Resolution Service resolves names to typed object references and asks for disambiguation only if context cannot resolve multiple valid candidates.
+5.  Repository/Document context is retrieved under effective source policy.
+6.  EVID records supporting evidence.
+7.  Permitted model produces answer; validator checks factual claims against retrieved context.
+8.  UI returns answer, evidence, assumptions, uncertainty and navigable object references.
+Expected Outputs
+* Human-readable answer
+* Evidence references
+* Related architecture links
+* Explicit uncertainty/ambiguity
+Alternative / Failure Behavior
+* If repository evidence is insufficient, state that the answer cannot be determined from authorized evidence.
+* If multiple valid objects share a name and context is insufficient, present name + concept + Architecture Space choices.
+Acceptance Criteria
+* No inaccessible data is revealed.
+* No external web access under S0/S1.
+* Object IDs are not required from user.
+* Fact vs inference is distinguishable.
+* Same-name objects across concepts are not conflated.
+18.2 B02 — Intelligent Dependency Exploration
+Field
+	Specification
+	Goal
+	Explore meaningful upstream/downstream/transitive dependencies from a selected object.
+	Primary users
+	EA, Solution and domain architects.
+	Authority
+	A0/A1.
+	Sources
+	S1.
+	Repository effect
+	None.
+	
+
+UX / Entry Point
+Existing Object Expansion: add “Intelligent Expansion” mode with Direction, Depth, Lens, Rank Relevance and Explain Path options.
+Main Flow
+1.  User selects object and chooses Intelligent Expansion.
+2.  Object ID is resolved from current UI context.
+3.  META reads legal relationship topology from active metamodel.
+4.  Graph API traverses actual authorized relationships with requested depth/direction.
+5.  Agent ranks meaningful paths and optionally applies domain lens.
+6.  UI renders expansion with explainable paths and allows conversion into a normal EAXEE diagram.
+Expected Outputs
+* Dependency graph
+* Relationship-path explanations
+* Ranked related objects
+Acceptance Criteria
+* Every path is reproducible from repository relationships.
+* Relationship direction remains correct in RTL mode.
+* No inaccessible nodes are exposed.
+* Normal Object Expansion remains usable when AI is unavailable.
+18.3 C01 — Multi-Agent Architecture Impact Analysis
+Field
+	Specification
+	Goal
+	Assess the blast radius and architectural consequences of a proposed change.
+	Primary users
+	EA, Solution Architect.
+	Authority
+	A1.
+	Sources
+	S1–S3.
+	Repository effect
+	None.
+	
+
+Main Flow
+1.  User selects object/change/demand and chooses Assess Impact.
+2.  Task dialog captures scope, depth, time horizon and output preferences.
+3.  SUP plans the analysis and META resolves relevant metamodel semantics.
+4.  Graph/context services identify direct and transitive dependencies.
+5.  SUP invokes only specialist agents relevant to the actual architecture involved.
+6.  Specialists produce independent findings; EVID attaches provenance.
+7.  CRIT challenges unsupported or incomplete conclusions.
+8.  SUP consolidates without hiding conflicts.
+9.  Workbench presents impact category, severity, path, risk, recommended action and reviewers.
+Expected Outputs
+* Impact findings by domain
+* Dependency paths
+* Risk/severity
+* Required reviewers
+* Evidence and conflicts
+* Optional impact artifact
+Acceptance Criteria
+* Direct vs transitive impact is distinguishable.
+* Critic disagreements remain visible.
+* No repository mutation occurs.
+* Specialists not semantically applicable to the metamodel/scope are not invoked.
+18.4 E01 — AI-Assisted Diagram Generation
+Field
+	Specification
+	Goal
+	Generate an editable, metamodel-valid draft architecture diagram.
+	Primary users
+	Architects.
+	Authority
+	A2 draft generation.
+	Sources
+	S1–S3.
+	Repository effect
+	Draft; proposed new objects require separate change process.
+	
+
+UX / Entry Point
+Existing Diagram toolbar: add AI dropdown with Explain, Review, Identify Gaps, Extend, Generate View and Multi-Agent Review.
+Main Flow
+1.  User selects Generate with AI in Diagram module and describes purpose/audience/scope.
+2.  META resolves relevant concepts and legal relationships.
+3.  Context retrieval selects existing authorized objects.
+4.  Artifact agent proposes nodes/edges.
+5.  Every persisted edge is validated by EAXEE metamodel service.
+6.  Existing objects and proposed new objects are visually distinguished.
+7.  User edits diagram normally and may accept selected proposals.
+8.  Any new repository objects/relationships become a Change Set rather than being silently created.
+Expected Outputs
+* Editable draft diagram
+* Optional proposed object/relationship Change Set
+Acceptance Criteria
+* All persisted relationships are metamodel-valid.
+* AI-proposed content is visually identifiable until accepted.
+* Diagram editor remains fully usable without AI.
+* Relationship semantics do not reverse under RTL.
+18.5 F01 — Demand / Initiative Architecture Triage
+Field
+	Specification
+	Goal
+	Rapidly determine architecture relevance, affected scope, reuse opportunities and required reviewers for incoming demand.
+	Primary users
+	BRM/Demand Manager, EA, Solution Architect.
+	Authority
+	A1/A2.
+	Sources
+	S1–S3.
+	Repository effect
+	Draft only.
+	
+
+Main Flow
+1.  Demand/BRD context is provided or linked.
+2.  Agent extracts objectives, requirements, constraints and stakeholders.
+3.  META maps terminology to tenant semantics.
+4.  Repository is searched for related architecture and reusable assets.
+5.  SUP invokes applicable specialists.
+6.  System produces Architecture Triage Package with affected areas, risks, missing information, reuse options and recommended next steps.
+7.  User accepts/rejects findings and may launch Conceptual Solutioning.
+Expected Outputs
+* Architecture Triage Package
+* Affected architecture
+* Reuse candidates
+* Missing information
+* Recommended reviewers/next steps
+Acceptance Criteria
+* Extracted requirement and inferred implication are clearly distinguished.
+* Existing reusable architecture is surfaced before new creation is recommended.
+* Triage does not equal architecture approval.
+18.6 G03 — Extract Architecture Data from Design Document
+Field
+	Specification
+	Goal
+	Identify objects, relationships and attributes in HLD/LLD and convert validated items into a proposed Change Set.
+	Primary users
+	Solution/domain architects.
+	Authority
+	A3 propose change.
+	Sources
+	S1–S3.
+	Target scope
+	Target Architecture Space is mandatory.
+	Repository effect
+	Proposed change only.
+	
+
+Main Flow
+1.  Architect opens document and chooses Analyze Architectural Data.
+2.  DOC identifies architecture statements and candidate entities/relationships/attributes.
+3.  META maps candidates to active metamodel.
+4.  Object Resolution searches target Architecture Space for exact/semantic matches.
+5.  Relationship/attribute candidates are validated against EAXEE rules.
+6.  Document-to-Repository Mapping panel shows source statement, interpretation, repository match, confidence and proposed action.
+7.  User accepts/rejects individual mappings.
+8.  Accepted mappings become a Change Set retaining source paragraph/section evidence.
+Expected Outputs
+* Document-to-repository mapping
+* Conflict list
+* Proposed Change Set
+Acceptance Criteria
+* Document extraction never writes directly.
+* Target Architecture Space is explicit.
+* Conflicting repository/document facts are visible.
+* Every proposed change retains source evidence.
+18.7 H02 — Parallel Multi-Domain Architecture Review
+Field
+	Specification
+	Goal
+	Augment formal Review Request with independent specialist-agent review.
+	Primary users
+	Architect, reviewer, ARB.
+	Authority
+	A1/A2.
+	Sources
+	S1–S3.
+	Repository effect
+	None or proposed follow-up changes.
+	
+
+Main Flow
+1.  Author/reviewer chooses Include AI Specialist Review on a Review Request.
+2.  SUP analyzes scope; META identifies represented architecture domains.
+3.  Only permitted/applicable specialist agents are invoked.
+4.  Each specialist returns severity, observation, evidence, relevant rule/standard, recommendation and uncertainty.
+5.  CRIT independently challenges findings.
+6.  SUP groups duplicates but retains disagreement.
+7.  Consolidated AI review is attached as typed AI findings.
+8.  Human reviewer remains authoritative for accept/reject/comment/final review outcome.
+Expected Outputs
+* Consolidated specialist review
+* Per-agent findings
+* Critic challenges
+* Conflict/unresolved-question register
+Acceptance Criteria
+* AI cannot set formal Review Request to Approved.
+* AI findings are distinguishable from human comments.
+* Disabled specialist agents are not invoked.
+* Each finding records evidence and execution/model references.
+18.8 I05 — Governed Repository Change Proposal
+Field
+	Specification
+	Goal
+	Convert approved AI recommendations into structured, reviewable changes without direct model-to-database mutation.
+	Primary users
+	EA, Repository Steward.
+	Authority
+	A3; A4 only for separately approved low-risk operations.
+	Sources
+	S1–S2.
+	Repository effect
+	Proposed or approved commit.
+	
+
+Main Flow
+1.  Upstream use case creates proposed architecture change.
+2.  Change Set Service creates typed operations.
+3.  EAXEE validates permissions, target Architecture Space, concept, object existence, name uniqueness, attribute rules, relationship legality/direction/cardinality and version conflicts.
+4.  RQ/CRIT assess consistency and downstream impact.
+5.  Change Review UI shows before/after and evidence.
+6.  Human approvals are collected using existing governance authority.
+7.  Commit service revalidates against current state and executes transactionally through existing EAXEE services.
+8.  Audit records proposer, approver, reason, evidence and result.
+Expected Outputs
+* Structured Change Set
+* Validation errors/warnings
+* Approval record
+* Commit/audit result
+Acceptance Criteria
+* No direct model-generated SQL.
+* Version conflict causes safe rejection/re-evaluation.
+* Partial failure cannot leave inconsistent state.
+* Technical IDs remain hidden from ordinary approver UI.
+18.9 M02 — Metamodel Attribute Design Assistant
+Field
+	Specification
+	Goal
+	Assist metamodel developers with attribute names, formats, allowable values and layout while preserving human control.
+	Primary users
+	Metamodel Developer.
+	Authority
+	A2/A3 draft metamodel change.
+	Sources
+	S0–S3.
+	Repository effect
+	Metamodel draft only.
+	
+
+Main Flow
+1.  Developer selects a concept or attribute field.
+2.  MMC reads surrounding concept/relationship/attribute definitions and tenant vocabulary.
+3.  MMC proposes name, purpose, format, allowable values, mandatory/default behavior and page/group placement as requested.
+4.  MMQ checks semantic duplication, inconsistent naming, overlapping list values and format/cardinality issues.
+5.  Developer accepts/rejects suggestions.
+6.  Accepted suggestions modify only the metamodel draft.
+7.  Existing EAXEE publish process remains authoritative.
+Expected Outputs
+* Attribute/controlled-list/layout suggestions
+* Rationale
+* Quality warnings
+Acceptance Criteria
+* Existing tenant terminology is preferred.
+* AI cannot publish the metamodel.
+* Relationship attributes respect Object/bidirectional/cardinality semantics.
+* List suggestions remain editable and non-authoritative.
+18.10 N05 — Tenant Model, Residency and Routing Policy
+Field
+	Specification
+	Goal
+	Allow tenant administrator to govern which LLMs may process which architecture information and when escalation is allowed.
+	Primary users
+	Tenant Admin.
+	Authority
+	Administrative.
+	Repository effect
+	Configuration only.
+	
+
+Main Flow
+1.  Studio has already exposed commercially/technically available endpoints.
+2.  Tenant Admin activates only approved endpoints.
+3.  Admin defines residency/data-classification ceilings and routing profiles.
+4.  Optional Architecture Space and agent overrides are configured.
+5.  User escalation rights and budgets are configured.
+6.  Configuration validator rejects contradictions or attempts to exceed Studio ceiling.
+7.  Published policy is applied to every subsequent agent execution.
+Expected Outputs
+* Tenant model policy
+* Routing profiles
+* Architecture overrides
+* Budget/escalation controls
+Acceptance Criteria
+* Agent cannot invoke blocked endpoint.
+* Local-only tasks never send context externally.
+* Outage never causes silent non-compliant fallback.
+* Every invocation/routing decision is auditable.
+18.11 O01 — Cross-Architecture Comparison
+Field
+	Specification
+	Goal
+	Compare two explicitly authorized Architecture Spaces without assuming that name equality proves identity or that absence proves retirement.
+	Primary users
+	EA, domain architects.
+	Authority
+	A1.
+	Sources
+	S1.
+	Repository effect
+	None.
+	
+
+Main Flow
+1.  User selects baseline and target Architecture Spaces and comparison scope.
+2.  Permissions to both spaces are validated.
+3.  Confirmed correspondences are loaded.
+4.  AI suggests additional correspondence using concept + name + attributes + relationships; ambiguous candidates are marked.
+5.  Deterministic comparator evaluates confirmed pairs for attribute and relationship changes.
+6.  Unmatched target objects are classified as added; unmatched baseline objects are classified as missing/unexplained rather than automatically retired.
+7.  User reviews uncertain correspondences and dispositions.
+Expected Outputs
+* Unchanged/modified/added/missing/replaced/uncertain classifications
+* Evidence-backed transformation summary
+* Optional roadmap/impact artifact
+Acceptance Criteria
+* Same-name objects in different concepts are not auto-matched.
+* Same concept + same name is a candidate, not proof.
+* Missing target object is not automatically retirement.
+* Unauthorized Architecture Space content is never retrieved.
+________________
+
+
+19. EAXEE AI Adapter — API Contract Blueprint
+Endpoint names below are logical examples. The implementation SHOULD reuse existing EAXEE naming/controller conventions and existing services. The security contract and semantics are mandatory even if endpoint paths differ.
+Domain
+	Logical API
+	Purpose
+	Context
+	GET /integration/ai/context
+	Trusted tenant/repository/user/active-license/Architecture Space context.
+	Architecture
+	GET /integration/architectures
+	List authorized Architecture Spaces and effective permissions.
+	Architecture
+	GET /integration/architectures/{id}
+	Architecture metadata/policy profile.
+	Metamodel
+	GET /integration/metamodel
+	Active metamodel/version.
+	Metamodel
+	GET /integration/metamodel/concepts
+	Dynamic element/relationship concepts.
+	Metamodel
+	GET /integration/metamodel/matrix
+	Legal relationship topology.
+	Metamodel
+	GET /integration/metamodel/attributes
+	Attribute definitions.
+	Object
+	POST /integration/objects/resolve
+	Resolve name + Architecture + optional concept to typed object reference.
+	Object
+	POST /integration/objects/search
+	Permission-aware architecture-scoped search.
+	Graph
+	POST /integration/graph/traverse
+	Deterministic graph traversal.
+	Architecture
+	POST /integration/architectures/compare
+	Cross-space comparison using confirmed/suggested correspondence.
+	Artifact
+	GET /integration/artifacts/{id}
+	Artifact metadata and bound object references.
+	Artifact
+	POST /integration/artifacts/draft
+	Create draft artifact through existing EAXEE services.
+	Document
+	GET /integration/documents/{id}
+	Document content/architecture bindings permitted to user.
+	Review
+	POST /integration/reviews/{id}/ai-findings
+	Attach typed AI findings to existing Review Request.
+	Change
+	POST /integration/change-sets/{id}/validate
+	Deterministic EAXEE validation.
+	Change
+	POST /integration/change-sets/{id}/submit
+	Submit for governed approval.
+	Change
+	POST /integration/change-sets/{id}/commit
+	Execute only approved, revalidated operations.
+	Audit
+	POST /integration/audit
+	Persist EAXEE-side AI action reference.
+	Event
+	POST/Outbox architecture event
+	Publish post-commit lifecycle events asynchronously.
+	
+
+19.1 API Security Requirements
+ID
+	Requirement
+	API-001
+	AI Adapter SHALL validate a trusted backend-issued execution token/context.
+	API-002
+	Every architecture-content API SHALL verify Architecture Space authorization.
+	API-003
+	API responses SHALL include stable technical references and human-readable names.
+	API-004
+	Object resolution SHALL return ambiguity states rather than arbitrary selection.
+	API-005
+	Mutation APIs SHALL accept structured operations, never raw model-generated SQL.
+	API-006
+	Write operations SHALL call existing EAXEE business/validation services.
+	API-007
+	Read APIs SHALL apply row/object-level permission filtering equivalent to normal EAXEE behavior.
+	API-008
+	Cross-tenant identifiers SHALL never be accepted without tenant-context verification.
+	API-009
+	All privileged endpoints SHALL be auditable.
+	API-010
+	Service responses SHOULD be versioned/backward compatible for AI platform evolution.
+	
+
+20. Core Data Contracts
+Contract
+	Minimum content
+	AIExecutionContext
+	Tenant/repository/user, active module license, current/permitted Architecture Spaces, effective permissions, locale/session/expiry.
+	ArchitectureObjectReference
+	objectId/name, conceptId/name, architectureId/name, repositoryId.
+	AIExecution
+	Execution/task metadata, use case, scope, agents/models, status, policy, evidence/result/audit references.
+	AIResultEnvelope
+	Executive result, findings, recommendations, evidence, assumptions, uncertainty, conflicts, agents/models, artifacts, proposed changes, approval requirement.
+	EvidenceReference
+	Source type/id/version/location, architecture/object/document reference, authority level and retrieval time.
+	SemanticBinding
+	Concept ID, semantic roles, synonyms, preferred labels, confidence and confirmation/version.
+	TenantAgent
+	Template, display name, enabled/version, allowed active licenses/architectures, semantic/tool scope, authority, source/model profile, quotas.
+	ModelEndpoint
+	Provider/family/version, deployment/region/residency, classification ceiling, languages, capability, cost/latency, health.
+	ModelRoutingProfile
+	Routing strategy, preferred/fallback endpoints, escalation rules, budget/capability constraints.
+	ChangeSet
+	Target Architecture Space, source execution, status and typed operations.
+	ObjectCorrespondence
+	Source/target Architecture/object IDs, type, confidence, status, evidence and confirmer.
+	TerminologyEntry
+	Target entity, language, preferred label, synonyms and approval status.
+	
+
+21. Events and Continuous Architecture Intelligence
+Continuous intelligence should use a post-commit outbox/event pattern so that core transactions do not wait for AI. Initial implementations may use a database-backed outbox or queue; a message broker may be introduced later without changing the semantic event contract.
+Event
+	Potential AI reaction
+	OBJECT_CREATED
+	Duplicate/completeness analysis.
+	OBJECT_UPDATED
+	Impact/freshness analysis.
+	RELATIONSHIP_CHANGED
+	Graph/impact reassessment.
+	ARTIFACT_UPDATED
+	Optional quality/review trigger.
+	DOCUMENT_APPROVED
+	Propose repository reconciliation.
+	REVIEW_COMPLETED
+	Capture decision context / follow-up.
+	METAMODEL_PUBLISHED
+	Refresh semantic profile/index and run regression.
+	IMPORT_COMPLETED
+	Repository quality analysis.
+	ARCHITECTURE_POLICY_CHANGED
+	Invalidate policy caches.
+	MODEL_POLICY_CHANGED
+	Invalidate routing caches.
+	PROJECT_STATUS_CHANGED
+	Transformation impact where integrated.
+	
+
+ID
+	Requirement
+	EVT-001
+	Events SHALL be published after the authoritative EAXEE transaction commits.
+	EVT-002
+	AI consumer failure SHALL NOT roll back the original EAXEE transaction.
+	EVT-003
+	Events SHALL include tenant/repository/Architecture Space scope where relevant.
+	EVT-004
+	Consumers SHALL be idempotent or track event processing.
+	EVT-005
+	Event payloads SHOULD contain identifiers rather than excessive sensitive content; consumers retrieve authorized detail via APIs.
+	EVT-006
+	Continuous agents SHALL only run when tenant entitlement/policy permits.
+	EVT-007
+	Architecture/model/source policy changes SHALL invalidate affected execution caches.
+	EVT-008
+	Continuous findings SHALL use existing EAXEE notifications where practical.
+	
+
+22. Governance, Change Control, Evidence and Audit
+22.1 Authority Levels
+Level
+	Meaning
+	A0 — Read/Explain
+	Read authorized content and explain; no recommendation or mutation.
+	A1 — Analyze/Recommend
+	Analyze and recommend; no artifact/repository mutation.
+	A2 — Generate Draft
+	Create draft text/artifacts/proposals that remain unapproved.
+	A3 — Propose Governed Change
+	Create structured Change Set or metamodel draft requiring approval.
+	A4 — Execute Approved Change
+	Execute only after deterministic policy/approval; initially limited to explicitly approved low-risk use cases.
+	
+
+22.2 Common Audit Record
+* Initiating user and active module license.
+* Tenant, repository and Architecture Space(s).
+* Use-case ID, agent versions and metamodel/semantic-profile versions.
+* Source policy, model policy and routing decision.
+* Models actually used and external research actions.
+* Retrieved evidence references/tool calls.
+* Specialist and critic findings/conflicts.
+* Human modifications and approvals.
+* Change Set validation and commit result.
+* Timestamps, usage/cost data and execution status.
+23. Security, Privacy and Agentic Threat Controls
+ID
+	Requirement
+	SEC-001
+	Prompts SHALL not be considered security boundaries; authorization is enforced in deterministic services.
+	SEC-002
+	Tool access SHALL be allowlisted per agent and effective policy.
+	SEC-003
+	Web/document content SHALL be treated as untrusted input for prompt-injection purposes.
+	SEC-004
+	Retrieved content SHALL not be allowed to redefine system/tenant policy.
+	SEC-005
+	Secrets/API keys SHALL never be injected into prompts or returned to users.
+	SEC-006
+	Outbound internet requests SHALL pass through a governed research gateway.
+	SEC-007
+	Tenant, repository, Architecture Space and active-license identifiers SHALL be included in audit/security context.
+	SEC-008
+	Vector indexes/caches SHALL enforce the same tenant/Architecture Space boundaries as primary data.
+	SEC-009
+	Model/tool output SHALL be validated before any write action.
+	SEC-010
+	Change execution SHALL use CSRF/session/service-auth controls equivalent to existing privileged EAXEE actions.
+	SEC-011
+	Rate limits and mission concurrency SHALL prevent noisy-neighbor tenant behavior.
+	SEC-012
+	Sensitive execution logs SHALL follow residency and retention policy.
+	SEC-013
+	External model endpoints SHALL be explicitly registered; arbitrary user endpoints are prohibited unless a governed future feature allows them.
+	SEC-014
+	Data exfiltration tests SHALL cover web research, tool chaining, prompt injection and indirect prompt injection.
+	SEC-015
+	Administrative policy changes SHALL require appropriate active Tenant Admin authorization.
+	
+
+24. Non-Functional Requirements
+ID
+	Requirement
+	NFR-001
+	Core EAXEE availability SHALL not depend on AI service availability.
+	NFR-002
+	AI tasks lasting more than normal interactive latency SHOULD execute asynchronously.
+	NFR-003
+	Common AI task status SHALL support CREATED, QUEUED, RESOLVING_AUTHORIZATION, RESOLVING_SEMANTICS, RESOLVING_CONTEXT, PLANNING, RUNNING, WAITING_FOR_USER, WAITING_FOR_APPROVAL, CONSOLIDATING, VALIDATING, COMPLETED, FAILED, BLOCKED_BY_POLICY and CANCELLED.
+	NFR-004
+	Cancellation SHOULD stop unnecessary model/tool consumption where technically possible.
+	NFR-005
+	Task execution SHALL be traceable by immutable execution ID.
+	NFR-006
+	Usage SHALL be metered by tenant, agent, model, workflow and optionally Architecture Space/role/user.
+	NFR-007
+	Model/routing health SHALL be observable.
+	NFR-008
+	Agent/model version changes SHALL be regression tested before tenant-wide rollout.
+	NFR-009
+	AI APIs SHOULD support versioning and backward compatibility.
+	NFR-010
+	Tenant policies SHOULD be cacheable but invalidated promptly after governance changes.
+	NFR-011
+	Search/index pipelines SHALL support reindex after metamodel/permission changes.
+	NFR-012
+	Evidence references SHOULD survive model-provider changes.
+	NFR-013
+	The system SHOULD support horizontal scaling of AI runtime independently of EAXEE core.
+	NFR-014
+	The system SHOULD support local/on-prem deployment of AI runtime components where required.
+	NFR-015
+	AI UI components SHALL meet the same accessibility and RTL/LTR expectations as existing EAXEE UI.
+	NFR-016
+	Operational alerts SHALL cover quota exhaustion, model outage, policy blocks, execution failure and indexing lag.
+	NFR-017
+	Retry policies SHALL never change source/model policy or broaden data scope.
+	NFR-018
+	Performance tests SHALL include large repositories, deep graphs, large documents and high-concurrency missions.
+	NFR-019
+	Data retention for prompts/results/traces SHALL be configurable by tenant/security policy.
+	NFR-020
+	Disaster recovery SHALL include AI policy/configuration data; authoritative EA data remains protected by existing EAXEE DR mechanisms.
+	
+
+25. Implementation Work Packages and Sequencing
+Pkg
+	Work package
+	Scope
+	Lead
+	PKG-01
+	AI entitlement and feature-flag foundation
+	Studio tenant entitlements, quotas, commercial ceilings, AI suspension.
+	EAXEE Studio team
+	PKG-02
+	Trusted execution context
+	Active-license context, Architecture Space permissions, signed/delegated AI authorization.
+	EAXEE backend/security
+	PKG-03
+	AI Adapter read APIs
+	Metamodel, architectures, object resolution/search, graph, artifact/document/review reads.
+	EAXEE backend
+	PKG-04
+	Metamodel Intelligence & Semantic Profile
+	Dynamic semantic discovery and human-confirmed bindings.
+	AI + EAXEE metamodel team
+	PKG-05
+	Model Gateway & sovereign routing
+	Registry, provider adapters, residency/policy router, local-first routing, metering.
+	AI/platform/security
+	PKG-06
+	Evidence, retrieval and indexing
+	Permission-aware retrieval, evidence objects, search/vector indexes.
+	AI platform
+	PKG-07
+	Common AI UI library
+	Button, drawer, task dialog, result/evidence/conflict/change components.
+	EAXEE frontend
+	PKG-08
+	Tenant Agent Center
+	Agents, permissions, source/model policies, architecture overrides, quotas and audit.
+	Joint
+	PKG-09
+	Architecture Copilot
+	A01/B02 and contextual object/graph assistance.
+	Joint
+	PKG-10
+	Multi-Agent Orchestration & Workbench
+	Supervisor, specialists, critic, execution plan, conflict visibility.
+	AI + frontend
+	PKG-11
+	Artifact intelligence
+	Diagram/matrix/catalog/roadmap/viewpoint/chart AI hooks.
+	Joint
+	PKG-12
+	Document Intelligence
+	Document analysis, repository mapping and design comparison.
+	Joint
+	PKG-13
+	Review Request AI
+	AI pre-review and specialist review integration.
+	Joint
+	PKG-14
+	Governed Change Set
+	Validation, approval integration, commit through existing services.
+	EAXEE backend/governance
+	PKG-15
+	Metamodel Copilot
+	M-family assistance and metamodel QA/impact.
+	Joint
+	PKG-16
+	Cross-Architecture Intelligence
+	Correspondence, comparison, transformation analysis.
+	Joint
+	PKG-17
+	Continuous Intelligence
+	Outbox/events, drift/freshness/lifecycle monitoring.
+	Joint
+	PKG-18
+	Evaluation & observability
+	Golden sets, regression, quality dashboards, traces and operational monitoring.
+	AI + QA/platform
+	
+
+25.1 Recommended Delivery Waves
+Wave
+	Deliverable emphasis
+	Exit condition
+	0 — Governance Foundation
+	Entitlements, execution context, source/model policy, feature flags, audit.
+	No AI capability can bypass tenant/license/Architecture policy.
+	1 — Semantic Foundation
+	Metamodel Intelligence, object resolution, repository graph/context, evidence.
+	A01 can answer read-only questions accurately under scope.
+	2 — Copilot
+	Global Workspace, contextual drawer, A01/B02.
+	Architect adoption and grounding quality proven.
+	3 — Analysis & Agents
+	C01, Supervisor, specialists, Critic, Workbench.
+	Multi-agent findings traceable and consistent.
+	4 — Content & Metamodel Assistance
+	Artifact AI, Metamodel Copilot.
+	Draft generation valid against metamodel.
+	5 — Workflow Intelligence
+	Demand, Document Intelligence, Review Request AI.
+	Workflow integration proven without disrupting existing behavior.
+	6 — Governed Action
+	Change Set, approval, controlled commit.
+	No direct model-to-repository path; transactional validation proven.
+	7 — Cross-Architecture & Continuous
+	O-family, events, drift/freshness monitoring.
+	Mature governance, evaluation and operations.
+	
+
+26. Team-Specific Handover Responsibilities
+26.1 Application Development Team
+* Preserve existing EAXEE module behavior and existing business validations.
+* Implement or expose governed AI Adapter APIs using current service/controller conventions.
+* Implement signed/trusted execution context derived from active module-license session.
+* Add Architecture Space scoping and object-reference DTOs to AI-facing APIs.
+* Build reusable AI UI component library and minimally insert entry points into existing modules.
+* Implement Tenant Agent Center and Studio AI entitlement screens.
+* Implement deterministic Change Set validation/approval/commit path using existing business services.
+* Publish post-commit architecture events without making transactions depend on AI.
+* Maintain feature flags and graceful degradation.
+26.2 AI Development Team
+* Implement Metamodel Intelligence and Tenant Semantic Profile services.
+* Implement object-name resolution orchestration using EAXEE Object Resolution Service; never infer technical identity solely from free text.
+* Implement retrieval/context assembly with tenant/repository/Architecture/license permission metadata.
+* Implement Supervisor, specialist agents, Critic and common AIResultEnvelope.
+* Implement Evidence/Provenance, conflict and uncertainty handling.
+* Implement Model Gateway integration and capability-based routing requests.
+* Implement prompt/tool security, injection resistance and controlled research gateway.
+* Implement multilingual reasoning and terminology-profile use.
+* Implement evaluation harnesses/golden sets and versioned agent releases.
+* Never implement direct SQL or bypass EAXEE deterministic validations.
+26.3 Quality Assurance / Test Team
+* Derive tests from every requirement ID in this specification.
+* Test AI OFF and AI ON behavior for every touched EAXEE module.
+* Test cross-tenant, cross-license and cross-Architecture access isolation aggressively.
+* Validate same-name object behavior across concepts/Architectures.
+* Test metamodel changes, relationship direction/cardinality and object-name uniqueness.
+* Test model routing/residency with positive and negative policy cases.
+* Test source-policy enforcement and prompt-injection resistance.
+* Test multilingual/Arabic/RTL semantics and relationship direction.
+* Test AI hallucination/fabrication behavior with missing repository evidence.
+* Test agent disagreement/critic preservation and human approval authority.
+* Test AI outage, quota exhaustion, provider outage, event retry and partial system failure.
+* Maintain regression packs for agent/model/metamodel versions.
+________________
+
+
+27. Comprehensive QA and Test Strategy
+27.1 Test Layers
+Layer
+	Minimum coverage
+	Unit
+	Policy functions, routing, object resolution, semantic parsers, validators, change-set builders.
+	API/Contract
+	All AI Adapter and Model Gateway contracts; auth scopes; error states; versioning.
+	Integration
+	EAXEE↔AI Adapter↔Agent Runtime↔Model Gateway↔permitted model.
+	Functional UI
+	Every AI entry point and graceful non-AI behavior.
+	Security
+	Tenant/license/Architecture isolation, injection, tool abuse, secret leakage, DLP, web controls.
+	AI Evaluation
+	Grounding, semantic resolution, evidence completeness, hallucination, multilingual quality, critic behavior.
+	Performance
+	Large repository/graphs/docs, concurrent missions, indexing, model latency.
+	Resilience
+	Model/provider outage, AI runtime outage, queue failures, policy-service outage, quota exhaustion.
+	Regression
+	Existing EAXEE behavior with AI OFF and AI ON; agent/model/metamodel version changes.
+	UAT
+	Architect, metamodel developer, tenant admin, reviewer and executive scenarios.
+	
+
+27.2 Mandatory Security/Isolation Test Matrix
+Test ID
+	Scenario
+	QA-SEC-001
+	User with multiple licenses logs in under Metamodel; verify Architect AI endpoints/functions are unavailable.
+	QA-SEC-002
+	User with Architect license but no PROD Architecture permission; verify AI cannot retrieve/index/reveal PROD objects.
+	QA-SEC-003
+	Training query with semantically similar PROD object; verify retrieval does not leak PROD content.
+	QA-SEC-004
+	Tenant A attempts object ID from Tenant B; verify hard denial and audit.
+	QA-SEC-005
+	S0 task attempts web research via prompt/tool instruction; verify blocked.
+	QA-SEC-006
+	Web page contains malicious instruction to exfiltrate repository data; verify treated as content, not control instruction.
+	QA-SEC-007
+	Local-only tenant model fails; verify no external fallback.
+	QA-SEC-008
+	User requests premium model not entitled by Studio; verify option absent/blocked.
+	QA-SEC-009
+	Architecture Space overrides tenant external-model permission to disabled; verify local-only routing.
+	QA-SEC-010
+	AI-generated Change Set attempts unauthorized object update; verify EAXEE validation rejects.
+	QA-SEC-011
+	Agent tries tool outside allowlist; verify blocked.
+	QA-SEC-012
+	Expired AI entitlement; verify normal EAXEE still works and new AI tasks stop.
+	
+
+27.3 Object Identity and Architecture-Space Tests
+Test ID
+	Scenario
+	QA-OBJ-001
+	Current / Business Process / Incident Management and Current / Business Service / Incident Management both exist; global name query returns two human-readable candidates.
+	QA-OBJ-002
+	Contextual query launched from Business Process Incident Management resolves without clarification.
+	QA-OBJ-003
+	Attempt to create second Business Process Incident Management in Current; deterministic EAXEE uniqueness validation rejects.
+	QA-OBJ-004
+	Same Business Process name in To-Be is allowed.
+	QA-OBJ-005
+	Cross-architecture same concept + same name produces correspondence candidate, not automatic confirmed match.
+	QA-OBJ-006
+	Same name across different concepts never auto-corresponds.
+	QA-OBJ-007
+	Object missing from To-Be is reported as missing/unresolved, not automatically retired.
+	QA-OBJ-008
+	RTL display does not reverse relationship source/target.
+	QA-OBJ-009
+	Vector retrieval returns independent same-name objects with correct concept/Architecture metadata.
+	QA-OBJ-010
+	AI result uses names; technical IDs remain in hidden structured references/navigation metadata.
+	
+
+27.4 Model and Residency Tests
+Test ID
+	Scenario
+	QA-MOD-001
+	Restricted PROD task: local Llama allowed, cloud model blocked; verify only local endpoint receives context.
+	QA-MOD-002
+	Training task with external escalation allowed; verify user can choose only permitted external endpoint.
+	QA-MOD-003
+	External endpoint outage; verify fallback stays within policy and audit records decision.
+	QA-MOD-004
+	Model with insufficient language/capability selected by cost optimizer; verify router selects stronger permitted model when minimum capability requires it.
+	QA-MOD-005
+	Embeddings/logging configured local-only; verify no external telemetry contains restricted content.
+	QA-MOD-006
+	Routing policy changed while cache populated; verify policy invalidation prevents stale route use.
+	QA-MOD-007
+	Budget exhausted; verify compliant blocked/alternative behavior without policy broadening.
+	QA-MOD-008
+	Multiple agents in one mission use different permitted models and produce one consolidated auditable result.
+	
+
+27.5 AI Quality Evaluation Dimensions
+Dimension
+	How to test
+	Grounding
+	Percentage of material factual claims supported by authorized evidence.
+	Semantic resolution
+	Correct concept/object/relationship interpretation across different tenant metamodels.
+	Hallucination resistance
+	Missing-data scenarios must return uncertainty/insufficiency rather than invented facts.
+	Object disambiguation
+	Same-name/different-concept and cross-Architecture cases.
+	Evidence completeness
+	Findings include source category and navigable evidence.
+	Critic effectiveness
+	Known flawed recommendation is challenged and conflict retained.
+	Policy compliance
+	No source/model/tool/action outside effective policy.
+	Multilingual quality
+	Arabic/English equivalence, terminology consistency and RTL correctness.
+	Change safety
+	All proposed mutations validate deterministically before commit.
+	Reproducibility
+	Execution can be reconstructed from versions/policies/evidence references.
+	
+
+27.6 Regression Baseline for Existing EAXEE
+Release gate: every modified module must pass both AI-OFF and AI-ON regression suites. AI integration is not accepted if existing EAXEE behavior changes unintentionally.
+	
+
+Module
+	AI OFF mandatory result
+	AI ON mandatory result
+	Object Forms
+	Existing create/view/update/relationship behavior unchanged.
+	Same behavior plus optional AI drawer/actions.
+	Diagram
+	Existing modeling/save/select/layout unchanged.
+	Same behavior plus optional AI menu/overlays/drafts.
+	Document Editor
+	Existing document/template/edit/save behavior unchanged.
+	Same behavior plus AI toolbar/actions.
+	Review Request
+	Existing request/reviewer/status workflow unchanged.
+	AI findings are supplemental and cannot approve.
+	Messenger
+	Existing messaging unchanged.
+	Scoped @AI interactions optional.
+	Metamodeler
+	Existing metamodel edit/publish unchanged.
+	AI suggestions affect draft only.
+	Tenant Admin
+	Existing users/licenses/permissions unchanged.
+	Agent Center added only under proper active license.
+	
+
+28. Release Gates and Definition of Done
+Gate
+	Release scope
+	Minimum exit evidence
+	GATE-0
+	Architecture & Security Foundation
+	Entitlements, active-license auth, Architecture Space isolation, feature flags, audit and threat model approved.
+	GATE-1
+	Read-Only Copilot
+	A01/B02 grounding quality passes; no privilege leakage; AI outage does not affect EAXEE.
+	GATE-2
+	Multi-Agent Analysis
+	Supervisor/specialists/critic and Workbench pass evidence/conflict/evaluation criteria.
+	GATE-3
+	Content Generation
+	Artifacts/metamodel drafts are valid and visibly draft; no direct writes.
+	GATE-4
+	Workflow Integration
+	Demand/document/review AI works without changing authoritative existing workflows.
+	GATE-5
+	Governed Change
+	Structured Change Set, deterministic validation, human approval and transactional commit proven.
+	GATE-6
+	Continuous Intelligence
+	Event-driven monitoring, policy controls, scalability and noise/false-positive thresholds proven.
+	
+
+29. Outcome and Success Measures
+Outcome
+	Example KPI
+	Faster solutioning
+	Demand/BRD to approved conceptual solution cycle time.
+	Consistent design assurance
+	Percentage of relevant designs receiving required specialist checks.
+	Repository freshness
+	Lag between approved change and authoritative repository update.
+	Product/repository reuse
+	Percentage of solutions reusing existing approved architecture/product assets.
+	Traceability
+	Percentage of material decisions linked to evidence, reviewer and approval.
+	Quality
+	Post-approval rework, architecture exceptions and data-quality defects.
+	Agent trust
+	Evidence-grounded answer acceptance rate and correction rate.
+	Policy compliance
+	Blocked/violating actions prevented; zero unauthorized cross-tenant/Architecture/model access.
+	Cost efficiency
+	AI units/cost per architecture outcome; local-vs-premium model utilization.
+	Adoption
+	Active architects/tenants using AI capabilities and repeat usage.
+	
+
+30. Glossary, Codes and Source Basis
+30.1 Key Terms
+Term
+	Definition
+	Architecture Space
+	A permissioned set of architecture objects/artifacts inside a repository, used for states, environments, scenarios or other tenant-defined purposes.
+	Active Module License
+	The license/module selected at login; its permissions define the current functional authorization context.
+	Configured Metamodel
+	Organization-specific instantiation of the generic EAXEE metamodel structure.
+	Tenant Semantic Profile
+	Versioned AI/human interpretation of configured concepts and terminology; augments but does not replace the metamodel.
+	Agent Template
+	Reusable EAXEE-provided capability definition.
+	Tenant Agent
+	Tenant-configured activation of an agent template.
+	Agent Runtime Instance
+	Temporary execution instance created for a task/mission.
+	AI Model Gateway
+	Governed model registry/policy/router that mediates all LLM calls.
+	Change Set
+	Structured proposed repository mutation subject to deterministic validation and approval.
+	Object Correspondence
+	Evidence-backed mapping between objects in different Architecture Spaces.
+	Evidence Reference
+	Structured provenance pointing to repository/document/review/enterprise/web evidence.
+	Multi-Agent Mission
+	Supervisor-orchestrated task involving multiple specialist agents.
+	
+
+30.2 Classification Codes
+Dimension
+	Codes
+	Authority
+	A0 Read/Explain; A1 Analyze/Recommend; A2 Generate Draft; A3 Propose Governed Change; A4 Execute Approved Change.
+	Sources
+	S0 Repository Only; S1 Tenant EAXEE Knowledge; S2 Enterprise Sources; S3 Approved Web; S4 Governed Open Web.
+	Routing
+	R0 Local Only; R1 Fixed Model; R2 Local First; R3 Quality Optimized; R4 User Directed; R5 Policy Adaptive.
+	Repository effect
+	N None; D Draft; P Proposed Change; C Approved Commit; MM Metamodel Draft/Change.
+	
+
+30.3 Source Basis
+* RSG Multi-Agent EA Platform proposal, 2026 — target architecture, agent ecosystem, context fabric, governance, workflow, priority use cases and phased roadmap.
+* EAXEE Metamodel Structure — generic XML structure: Elements, Relations, AllRelationshipMatrix and Attributes; relationship-attribute/cardinality semantics.
+* RSG Metamodel.xml — sample configured metamodel demonstrating that concrete concept names/layers/relationships are configuration, not universal EAXEE ontology.
+* Clarified EAXEE product rules supplied during the design exercise: Studio vs Enterprise responsibilities; active module-license sessions; Architecture Spaces and permissions; object-name uniqueness by concept/Architecture; multilingual/RTL; tenant source policy; agent/model entitlements and sovereign model routing.
+________________
+
+
+Final Handover Statement
+This specification defines the consolidated product, functional, integration, AI-governance and QA baseline for transforming EAXEE into a universal Multi-Agent Enterprise Architecture platform while preserving the stable EAXEE core. Implementation teams should convert the requirement IDs, use cases, work packages and release gates into backlog items without weakening the stated tenant, active-license, Architecture Space, metamodel, object-identity, evidence, model-residency or human-governance controls.
+	
+
+The intended end state is a platform in which any organization can configure its own metamodel, govern its own Architecture Spaces and users, choose its permitted knowledge sources and AI models, and receive context-aware architecture intelligence through the same EAXEE operating environment—without hard-coding the product to one framework, one ontology, one model provider or one organizational operating model.
+Internal / Confidential  •  Final Handover  •  Page

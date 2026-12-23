@@ -1,11 +1,12 @@
 """Runs the test questions against the live EAXEE test data and checks each answer.
 
 Each question runs in a fresh conversation. An answer passes when it contains every expected name.
-The run prints one line per question and saves the full answers to test_results/ for comparing runs.
+The run prints one line per question and saves the full answers to evals/results/ for comparing runs.
+Every question is a paid model run. From the repository root:
 
-    python -m eaxee_agent.run_tests               # all questions once
-    python -m eaxee_agent.run_tests --repeat 3    # each question 3 times, to see flaky ones
-    python -m eaxee_agent.run_tests --only 3 6    # just questions 3 and 6
+    python -m evals.run_tests               # all questions once
+    python -m evals.run_tests --repeat 3    # each question 3 times, to see flaky ones
+    python -m evals.run_tests --only 3 6    # just questions 3 and 6
 """
 import argparse
 import asyncio
@@ -19,7 +20,7 @@ from pathlib import Path
 from agents import Runner, ToolCallItem
 from agents.items import ToolCallOutputItem
 
-from .agent import MAX_TURNS, RUN_CONFIG, build_agent, local_access
+from eaxee_agent.agent import MAX_TURNS, RUN_CONFIG, build_agent, local_access
 
 # Expected answers for the TOGAF hotel in architecture1 (see docs/test-questions.md).
 # Every entry in "expect" must appear in the answer; a list means any one of its spellings.
@@ -88,7 +89,7 @@ TESTS = [
 ]
 
 CONCURRENT_RUNS = 5
-RESULTS_DIR = Path(__file__).with_name("test_results")
+RESULTS_DIR = Path(__file__).with_name("results")
 
 
 def normalize(text: str) -> str:

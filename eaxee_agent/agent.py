@@ -183,12 +183,12 @@ async def ask(
 
 
 def local_access() -> EaxeeAccess:
-    """For the terminal chat and the test run: loads eaxee_agent/.env into the environment and
+    """For the terminal chat and the test run: loads the repository's .env into the environment and
     returns access with EAXEE_API_TOKEN, a token from GET /rest/messenger/token while logged in."""
     from dotenv import load_dotenv  # only the terminal tools read .env; the messenger has its own
 
-    load_dotenv(Path(__file__).with_name(".env"))
+    load_dotenv(Path(__file__).resolve().parent.parent / ".env")  # the repository root, next to pyproject.toml
     token = getenv("EAXEE_API_TOKEN", "").strip()
     if not token or not getenv("EAXEE_API_BASE_URL", "").strip():
-        raise RuntimeError("Set EAXEE_API_BASE_URL and EAXEE_API_TOKEN in eaxee_agent/.env.")
+        raise RuntimeError("Set EAXEE_API_BASE_URL and EAXEE_API_TOKEN in .env at the repository root.")
     return EaxeeAccess(token=token)

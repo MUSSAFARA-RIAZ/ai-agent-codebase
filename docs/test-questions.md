@@ -2,7 +2,7 @@
 
 Repository `EAXEE_000093` with the TOGAF metamodel. The test data is a hotel in the architecture **architecture1**: 120 objects and 305 links. The other architecture, EAXee, is empty. Checked on 2026-12-11.
 
-`eaxee_agent/run_tests.py` asks all of these and checks the answers. To ask one yourself, run `.\.venv\Scripts\python.exe -m eaxee_agent` from the repository root and start the agent again before each question.
+`evals/run_tests.py` asks all of these and checks the answers. To ask one yourself, run `.\.venv\Scripts\python.exe -m eaxee_agent` from the repository root and start the agent again before each question.
 
 ## The hotel
 
