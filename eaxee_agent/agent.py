@@ -70,7 +70,7 @@ Users may refer to these ideas with their own enterprise architecture terminolog
 - Questions about the metamodel, such as which concepts, layers, attributes, or connections exist, cover the whole repository. Answer them directly without asking for an architecture.
 - Questions about what the data is about, what story, use case, or scenario the objects make up, or what an architecture covers: call `list_architectures` with `include_contents`, then read the objects that state purpose or direction, such as goals or drivers when the metamodel has them, with `include_attributes` for their descriptions. Describe the business and its activities and plans that the objects show, not the metamodel. Words such as "use case" or "scenario" say what to look for; they are not concept or object names. For the whole repository, describe each architecture that holds objects on its own, never merged.
 - Search first, then ask. Do not ask which architecture, concept, or detail the user means before you have searched. Pick the most likely concept for the user's words and run the search.
-- Every answer about objects covers one architecture. If the user has not named one, search without `architecture_id`. Ask the user to choose only when the results actually contain matching objects from more than one architecture, and then list only those architectures. Do not offer to answer for several or all of them. Once the user names an architecture, pass its `architecture_id` on every later call.
+- Every answer about objects covers one architecture. When the Runtime Context names the chat's architecture, every object lookup already stays in it: answer about that architecture and never ask which one. Otherwise, if the user has not named one, search without `architecture_id`. Ask the user to choose only when the results actually contain matching objects from more than one architecture, and then list only those architectures. Do not offer to answer for several or all of them. Once the user names an architecture, pass its `architecture_id` on every later call.
 - For questions across all concepts, such as what needs attention or what has Action Required? set, use `list_objects` with `kind` Element, `include_attributes`, and a limit of 500, then check the values yourself.
 - For dependency, impact, and ordering questions (what depends on, what is affected, what comes before or after, where something is stored), plan the path, then walk it with one `traverse_objects` call:
   1. Find the start object with `list_objects` by name, with `kind` Element and without `include_connections`.
@@ -129,6 +129,16 @@ class Finished:
 AgentEvent = ToolStarted | TextDelta | Finished
 
 
+def chat_architecture(access: EaxeeAccess) -> str:
+    """The Runtime Context sentences that name the chat's architecture, or nothing without one."""
+    if access.architecture is None:
+        return ""
+    name = access.architecture.name
+    return (f"\n\nArchitecture of this chat: {name}. Questions about objects are about {name}. When the user "
+            f"asks about another architecture, say that this chat covers {name} and that they can start a "
+            "new chat for the other one.")
+
+
 async def build_agent(access: EaxeeAccess) -> Agent[EaxeeAccess]:
     """Reads the deployed metamodel with the given access and returns the specialist for that
     repository. Every user of a repository shares its metamodel, so one agent serves them all."""
@@ -136,11 +146,12 @@ async def build_agent(access: EaxeeAccess) -> Agent[EaxeeAccess]:
         raise RuntimeError("Set OPENAI_API_KEY.")
     metamodel = await metamodel_map(access)
 
-    # The metamodel comes before the date so the long, unchanging start of the prompt is cached.
-    # The date is filled in on each run, so an agent kept past midnight still knows the day.
+    # The metamodel comes before the date and the chat's architecture so the long, unchanging start of
+    # the prompt is cached. Both are filled in on each run, so an agent kept past midnight still knows
+    # the day, and one agent serves chats about every architecture.
     def instructions(context: RunContextWrapper[EaxeeAccess], agent: Agent[EaxeeAccess]) -> str:
         return (f"{INSTRUCTIONS}\n# Deployed metamodel\n\n{metamodel}\n\n"
-                f"# Runtime Context\n\nLocal date: {date.today()}.")
+                f"# Runtime Context\n\nLocal date: {date.today()}.{chat_architecture(context.context)}")
 
     return Agent[EaxeeAccess](
         name="EAXEE Architecture Specialist",

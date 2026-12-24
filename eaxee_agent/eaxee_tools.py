@@ -11,11 +11,22 @@ logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
+class Architecture:
+    """An architecture users work in, as find_architecture returns it."""
+    id: str
+    name: str
+
+
+@dataclass(frozen=True)
 class EaxeeAccess:
     """Whose access the agent reads EAXEE with: the user's signed token, sent as the bearer token to
     /rest/ai. EAXEE takes the user and the repository from the token, so the agent only ever reads
-    what that user can read. Passed to every run as its context; never shown to the model."""
+    what that user can read. Passed to every run as its context; the token is never shown to the model.
+
+    architecture: the one the chat is about. When set, every object lookup stays in it, whatever
+    architecture the model asks for; without it the model searches all of them and asks which one."""
     token: str = field(repr=False)
+    architecture: Architecture | None = None
 
 
 class EaxeeError(RuntimeError):
@@ -234,6 +245,22 @@ async def deployed_metamodel(access: EaxeeAccess) -> DeployedMetamodel:
     return DeployedMetamodel(payload.get("id"), payload.get("name"), payload.get("version"), payload.get("deployedOn"))
 
 
+async def find_architecture(access: EaxeeAccess, architecture_id: str) -> Architecture | None:
+    """The architecture with this id if users can work in it (it exists, is active, and is not the
+    system architecture), else None. Raises EaxeeError when EAXEE can't be read."""
+    payload = await fetch_json(access, "architectures", params={"ids": architecture_id})
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        raise EaxeeError("EAXEE architectures returned no items.")
+    match = next((item for item in items if isinstance(item, dict) and item.get("id") == architecture_id), None)
+    return Architecture(architecture_id, str(match.get("name"))) if match else None
+
+
+def in_chat_architecture(access: EaxeeAccess, architecture_id: str | None) -> str | None:
+    """The architecture an object lookup runs in: the chat's when it has one, else the model's choice."""
+    return access.architecture.id if access.architecture else architecture_id
+
+
 async def metamodel_map(access: EaxeeAccess, budget: int = MAP_BUDGET) -> str:
     """The deployed metamodel as compact text for the agent's instructions, at the most detailed
     level that fits the budget. Pages, defaults, and appearance stay in list_concepts."""
@@ -313,7 +340,7 @@ async def list_objects(
     """
     return await request_records(
         ctx.context, "objects", ids=ids, name=name, kind=kind,
-        conceptId=concept_id, architectureId=architecture_id,
+        conceptId=concept_id, architectureId=in_chat_architecture(ctx.context, architecture_id),
         includeAttributes=include_attributes, includeConnections=include_connections, limit=limit,
     )
 
@@ -330,7 +357,9 @@ async def list_architectures(
         include_contents: Return what each architecture holds: per concept, how many objects and a few
             example names, plus how many links. Use it for an overview of what the data is about.
     """
-    return await request_records(ctx.context, "architectures", name=name, includeContents=include_contents)
+    chat_architecture = ctx.context.architecture
+    return await request_records(ctx.context, "architectures", ids=[chat_architecture.id] if chat_architecture else None,
+                                 name=name, includeContents=include_contents)
 
 
 @function_tool
@@ -371,6 +400,7 @@ async def query_objects(
             comparisons.append({"attribute": attribute, "operator": operator, "value": value})
 
     body = {"conceptIds": [concept_id.strip() for concept_id in concept_ids], "filters": comparisons}
+    architecture_id = in_chat_architecture(ctx.context, architecture_id)
     if architecture_id is not None:
         body["architectureId"] = architecture_id
     if attributes is not None:
@@ -416,6 +446,8 @@ async def traverse_objects(
             for step in steps
         ],
     }
+    if ctx.context.architecture:
+        body["architectureId"] = ctx.context.architecture.id
     if limit is not None:
         body["limit"] = limit
     return await request_records(ctx.context, "objects/traverse", body=body)

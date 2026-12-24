@@ -7,18 +7,21 @@ One OpenAI Agents SDK agent explores the EAXEE metamodel, concrete objects, and 
 The messenger installs the package from this repository at a tagged version and calls three functions:
 
 ```python
-from eaxee_agent import EaxeeAccess, Finished, TextDelta, ToolStarted, ask, build_agent, deployed_metamodel
+from eaxee_agent import (EaxeeAccess, Finished, TextDelta, ToolStarted, ask, build_agent, deployed_metamodel,
+                         find_architecture)
 
 access = EaxeeAccess(token=user_token)     # the user's signed token from GET /rest/messenger/token
 deployed = await deployed_metamodel(access)  # id, name, version and when it was deployed
 agent = await build_agent(access)            # once per repository and deployment: reads its metamodel
-async for event in ask(agent, access, history, question):
+architecture = await find_architecture(access, architecture_id)  # the chat's; None if users can't work in it
+chat = EaxeeAccess(token=user_token, architecture=architecture)
+async for event in ask(agent, chat, history, question):
     ...                                    # ToolStarted, TextDelta, then Finished with the answer and tokens
 ```
 
 Keep one agent per repository with the deployed metamodel read before building it, and build a new one when `deployed_metamodel` returns something else: another metamodel, another version, or a new deployment of the same one. The check is one quick call, so make it before every question.
 
-EAXEE reads the user and the repository from the token, so the agent only sees what that user can see. `history` holds the earlier questions and answers as `{"role", "content"}` messages. The process needs `OPENAI_API_KEY` and `EAXEE_API_BASE_URL` in its environment; `OPENAI_MODEL` defaults to `gpt-5.4-mini-2026-03-17`. SDK tracing is on with sensitive data excluded; set `OPENAI_AGENTS_DISABLE_TRACING=1` to turn it off.
+EAXEE reads the user and the repository from the token, so the agent only sees what that user can see. With an `architecture`, every object lookup stays in that architecture, whatever the model asks for, and the agent answers about it without asking which one; without it (as in the terminal chat) the agent searches every architecture and asks when matches come from several. `history` holds the earlier questions and answers as `{"role", "content"}` messages. The process needs `OPENAI_API_KEY` and `EAXEE_API_BASE_URL` in its environment; `OPENAI_MODEL` defaults to `gpt-5.4-mini-2026-03-17`. SDK tracing is on with sensitive data excluded; set `OPENAI_AGENTS_DISABLE_TRACING=1` to turn it off.
 
 To release a change, bump `version` in `pyproject.toml`, tag the commit (`v0.2.0`), and change the tag in the messenger's `requirements.txt`.
 
@@ -58,7 +61,7 @@ Type your question at the `You:` prompt. The agent remembers the earlier questio
 | --- | --- | --- |
 | `list_concepts` | `GET /rest/ai/concepts` | Element and relationship types with optional attribute definitions and allowed connections. |
 | `list_objects` | `GET /rest/ai/objects` | Concrete elements and relationships with optional stored attribute values and links. Without `kind` or a concept ID, both kinds are listed. |
-| `list_architectures` | `GET /rest/ai/architectures` | Architectures and their IDs. Accepts an optional name filter. |
+| `list_architectures` | `GET /rest/ai/architectures` | Architectures users work in and their IDs. Accepts an optional name filter. |
 | `query_objects` | `POST /rest/ai/objects/query` | Objects of one or more concepts that match stored attribute comparisons, searched with the same filters and returned per concept. Accepts an optional architecture ID and extra attribute names to return. |
 | `traverse_objects` | `POST /rest/ai/objects/traverse` | Follows a planned path of connections from start objects and returns the objects reached, nearest first, with their paths. |
 
