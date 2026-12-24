@@ -133,7 +133,7 @@ async def request_records(
 
 STANDARD_ATTRIBUTES = {"Name", "Short Name", "ID", "Description", "Type", "Action Required?", "Action Note",
                        "Inbound", "Outbound", "From", "To"}
-# Form-only attributes the map leaves out: diagrams, files, colours, and change-history tables.
+# Form-only attributes the map leaves out: diagrams, files, colours, and From/To object references.
 MAP_SKIPPED_FORMATS = {"bpmn", "file", "object", "color"}
 
 
@@ -151,12 +151,37 @@ MAP_HEADERS = {
 }
 
 
+def own_attributes(concept: dict[str, Any]) -> str:
+    """The concept's primary attributes the map lists, with formats and list values: not the standard
+    ones, not form-only ones, and not table columns (see tables)."""
+    return "; ".join(
+        f"{a['name']}: {a['format']}" + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
+        for a in concept.get("attributes", [])
+        if a["name"] not in STANDARD_ATTRIBUTES and a.get("groupStyle") != "Tabular"
+        and (a.get("format") or "").lower() not in MAP_SKIPPED_FORMATS)
+
+
+def tables(concept: dict[str, Any]) -> set[str]:
+    """The concept's Tabular attribute groups, such as Change History, each as "caption (columns)"."""
+    columns: dict[str, list[str]] = {}
+    for a in concept.get("attributes", []):
+        if a.get("groupStyle") == "Tabular":
+            columns.setdefault(a.get("attributeGroup") or "Table", []).append(f"{a['name']}: {a['format']}")
+    return {f"{caption} ({'; '.join(names)})" for caption, names in columns.items()}
+
+
 def render_map(concepts: list[dict[str, Any]], level: int) -> str:
-    """level 2: primary attributes with formats and values, and connections with limits.
-    level 1: the same primary attributes, no connections. A metamodel with thousands of connections
-             still fits, and the model reads connections from list_concepts when it needs them.
-    level 0: concept names, ids and layers only."""
+    """level 2: primary attributes with formats and values, tables, and connections with limits.
+    level 1: the same primary attributes and tables, no connections. A metamodel with thousands of
+             connections still fits, and the model reads connections from list_concepts when it needs them.
+    level 0: concept names, ids and layers only.
+    A table every concept has, such as Change History, is listed once at the top instead of per concept."""
     lines = [MAP_HEADERS[level]]
+    concept_tables = {c["id"]: tables(c) for c in concepts} if level else {}
+    shared = set.intersection(*concept_tables.values()) if concept_tables else set()
+    if shared:
+        lines.append("Every concept, of both kinds, also has these tables: " + "; ".join(sorted(shared)) + ".")
+
     for concept in concepts:
         if concept.get("kind") != "Element":
             continue
@@ -164,13 +189,12 @@ def render_map(concepts: list[dict[str, Any]], level: int) -> str:
         if level == 0:
             continue
 
-        own = [a for a in concept.get("attributes", [])
-               if a["name"] not in STANDARD_ATTRIBUTES and a.get("groupStyle") != "Tabular"
-               and (a.get("format") or "").lower() not in MAP_SKIPPED_FORMATS]
+        own = own_attributes(concept)
         if own:
-            lines.append("  primary attributes: " + "; ".join(
-                f"{a['name']}: {a['format']}" + (f" [{'|'.join(a['values'])}]" if a.get("values") else "")
-                for a in own))
+            lines.append(f"  primary attributes: {own}")
+        other_tables = concept_tables[concept["id"]] - shared
+        if other_tables:
+            lines.append("  tables: " + "; ".join(sorted(other_tables)))
         if level == 1:
             continue
 
@@ -185,8 +209,18 @@ def render_map(concepts: list[dict[str, Any]], level: int) -> str:
         if links:
             lines.append("  relationship attributes: " + "; ".join(links))
 
-    relationships = [f"{c['name']} ({c['id']}): {c.get('meaning')} / {c.get('reverseMeaning')}"
-                     for c in concepts if c.get("kind") == "Relationship"]
+    relationships = []
+    for concept in concepts:
+        if concept.get("kind") != "Relationship":
+            continue
+        entry = f"{concept['name']} ({concept['id']}): {concept.get('meaning')} / {concept.get('reverseMeaning')}"
+        if level:
+            own = own_attributes(concept)
+            details = [f"primary attributes: {own}"] if own else []
+            details += [f"tables: {table}" for table in sorted(concept_tables[concept["id"]] - shared)]
+            if details:
+                entry += f" [{'; '.join(details)}]"
+        relationships.append(entry)
     lines += ["", "Relationship concepts: " + "; ".join(relationships)]
     return "\n".join(lines)
 
@@ -240,9 +274,10 @@ async def list_concepts(
         include_attributes: Return every primary attribute on the concept's form: format, allowed values,
             default, and where it sits (page number and title, page group, and attribute group with its
             style, Simple or Tabular).
-        include_connections: Return the relationship attributes (connections) with how many objects each
-            allows (multiplicity, maximum) and where they sit on the form, plus usedBetween for
-            relationship types.
+        include_connections: Return the relationship attributes (connections) with the relationship type,
+            the concept's side of it (source or target), the pair id both sides of one connection share,
+            how many objects each allows (multiplicity, maximum), and where they sit on the form, plus
+            usedBetween for relationship types.
     """
     return await request_records(
         ctx.context, "concepts", ids=ids, name=name, kind=kind,
